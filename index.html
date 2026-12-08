@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>ASEDA 2026/27</title>
+</head>
+<body>
+<!-- Solo carga la web desde Apps Script: los cambios de diseño no requieren volver a subir este archivo. -->
+<div id="carga" style="font-family:Arial;color:#6B7686;text-align:center;padding:40px">Cargando…</div>
+<script>
+(function () {
+  window.API_WEB = 'https://script.google.com/macros/s/AKfycbwNt_LdUf_IYQZzIcnM-p-oz9ecbsmFohhUtnEuvJbugSICG_imr3u7DQ69KYzKAWbU/exec';
+  var cabeza = document.head.innerHTML + '<style>html, body { touch-action: pan-x pan-y; }</style>';
+  fetch(window.API_WEB + '?api=pagina', {credentials: 'omit'})
+    .then(function (r) { return r.json(); })
+    .then(function (html) {
+      document.open();
+      document.write(html.replace('<meta charset="utf-8">', function () { return cabeza; }));
+      document.close();
+    })
+    .catch(function () { document.getElementById('carga').textContent = 'No se ha podido cargar. Recarga la página.'; });
+})();
+</script>
+</body>
+</html>
