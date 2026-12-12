@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ASEDA 2026/2027</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E1A2B">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ASEDA">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg&#43;xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 120 120%27%3E%3Cpath fill=%27%230E1A2B%27 fill-rule=%27evenodd%27 d=%27M0 120L0 0L36 0L100 120ZM30 120L30 94L64 94L78 120ZM30 36L30 72L52.4 72Z%27/%3E%3Cpath fill=%27%232F80ED%27 d=%27M46 0L55 0L119 120L110 120Z%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;display=swap" rel="stylesheet">
@@ -24,7 +31,7 @@
   .ajusta.dos { white-space:normal; text-wrap:balance; }
 
    
-  header { background:var(--navy); color:#fff; padding:10px 12px 9px; border-bottom:4px solid var(--cat);
+  header { background:var(--navy); color:#fff; padding:calc(10px + env(safe-area-inset-top, 0px)) 12px 9px; border-bottom:4px solid var(--cat);
     display:flex; align-items:center; gap:8px; }
   .marca { flex:1; min-width:0; }
   .marca small { display:block; color:var(--lime); font:700 9px Poppins, Arial; letter-spacing:.12em; }
@@ -55,6 +62,8 @@
   #pestanas button.activo svg { color:var(--navy); }
   #pestanas button.activo::before { content:''; position:absolute; top:0; width:34px; height:3px; border-radius:0 0 3px 3px; background:var(--cat); }
   #pestanas button { position:relative; }
+  #pestanas { transition:transform .22s ease; }
+  #pestanas.oculto { transform:translateY(100%); }    
   #pestanas, #pestanas button { background:#24344C; border-color:#24344C; color:#AEB9C9; }
   #pestanas button.activo { background:var(--navy); color:#fff; }
   #pestanas button.activo svg { color:var(--cat); }
@@ -445,6 +454,7 @@ function calendario(c) {
 }
 
 function pintar() {
+  $('pestanas').classList.remove('oculto');
   barras();
   const c = D.categorias[cat];
   const f = { clasificacion, resultados, calendario }[pestana];
@@ -478,6 +488,17 @@ function ajustar() {
   });
 }
 addEventListener('resize', () => requestAnimationFrame(ajustar));
+
+
+(() => {
+  let ultima = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY, d = y - ultima;
+    if (Math.abs(d) < 6) return;
+    $('pestanas').classList.toggle('oculto', d > 0 && y > 40);
+    ultima = y;
+  }, { passive: true });
+})();
 
 
 
@@ -514,6 +535,7 @@ addEventListener('resize', () => requestAnimationFrame(ajustar));
 
 new ResizeObserver(() => document.body.style.setProperty('--barra', $('pestanas').offsetHeight + 14 + 'px')).observe($('pestanas'));
 
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 fetch('datos.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   D = d;
   $('temporada').textContent = D.temporada;
