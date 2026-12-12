@@ -60,7 +60,7 @@
   #categorias { display:flex; gap:2px; margin:0; padding:0 10px 10px; border:0; background:var(--navy); border-bottom:4px solid var(--cat); }
   #categorias button { flex:1; height:36px; border:0; border-radius:0; background:#24344C; color:#AEB9C9; }
   #categorias button:first-child { border-radius:8px 0 0 8px; } #categorias button:last-child { border-radius:0 8px 8px 0; }
-  #categorias button.activo { background:#fff; color:var(--navy); border-radius:8px; box-shadow:inset 0 -3px 0 var(--c); }
+  #categorias button.activo { background:#fff; color:var(--navy); box-shadow:inset 0 -3px 0 var(--c); }    
 
    
   #pestanas { position:fixed; left:0; right:0; bottom:0; z-index:5; border-top:1px solid var(--line); border-bottom:0; background:#fff; padding-bottom:env(safe-area-inset-bottom, 0px); }
@@ -240,12 +240,20 @@ function logo(corto) {
 const colorClub = corto => (D.clubes[clubDe(corto)] || {}).color || '#8C9BB0';
 const num = (v, dif) => dif ? (v > 0 ? '+' + v : String(v).replace('-', '−')) : String(v);
 
+ 
+function cambiarCategoria(i) {
+  const y = scrollY;
+  cat = i; guardar('cat', i);
+  pintar();
+  window.scrollTo(0, y);
+}
+
 
 function barras() {
   const c = D.categorias[cat];
   document.documentElement.style.setProperty('--cat', c.color);
   $('categorias').replaceChildren(...D.categorias.map((x, i) => {
-    const b = el('button', i === cat ? 'activo' : '', [x.nombre], { type: 'button', onclick: () => { cat = i; guardar('cat', i); jornada = null; pintar(); } });
+    const b = el('button', i === cat ? 'activo' : '', [x.nombre], { type: 'button', onclick: () => cambiarCategoria(i) });
     b.style.setProperty('--c', x.color);
     return b;
   }));
@@ -270,7 +278,7 @@ function clasificacion(c, modo) {
   c.tablas.forEach(t => {
     const caja = el('div');
     caja.style.setProperty('--c', t.color);
-    if (t.grupo === 'Consolación') caja.append(el('div', 'titulo', ['CONSOLACIÓN ' + c.nombre.toUpperCase()]));
+    if (t.grupo === 'Consolación') caja.append(el('div', 'titulo', ['CONSOLACIÓN']));
     else if (conConsolacion) caja.append(el('div', 'titulo', ['CUADRO PRINCIPAL']));
     const cab = el('div', 'fila cab ' + modo);
     cab.append(el('span', 'e', ['EQUIPO']), el('span', 'p', ['PTS']));
@@ -431,12 +439,13 @@ function resultados(c) {
   const js = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b);
   const conResultado = js.filter(j => c.encuentros.some(e => e.j === j && (e.e === 'Jugado' || e.e === 'W.O.')));
   if (!conResultado.length) return [el('div', 'aviso', ['Todavía no hay resultados.'])];
-  if (!conResultado.includes(jornada)) jornada = conResultado[conResultado.length - 1];
-  const botones = js.map(j => el('button', j === jornada ? 'activo' : '', ['J' + j],
+  
+  const jv = conResultado.includes(jornada) ? jornada : conResultado[conResultado.length - 1];
+  const botones = js.map(j => el('button', j === jv ? 'activo' : '', ['J' + j],
     { type: 'button', disabled: !conResultado.includes(j), onclick: () => { jornada = j; pintar(); } }));
-  const lista = c.encuentros.filter(e => e.j === jornada);
+  const lista = c.encuentros.filter(e => e.j === jv);
   return [el('div', 'selector', [el('div', 'jornadas', botones),
-           el('div', 'fecha', [el('b', '', ['JORNADA ' + jornada]), el('span', '', [finde(lista[0].f)])])]),
+           el('div', 'fecha', [el('b', '', ['JORNADA ' + jv]), el('span', '', [finde(lista[0].f)])])]),
           el('div', 'tarjeta', porGrupos(lista, encuentro, c))];
 }
 
@@ -510,7 +519,7 @@ addEventListener('resize', () => requestAnimationFrame(ajustar));
     ultima = y;
   }, { passive: true });
   
-  addEventListener('scroll', () => $('mini').classList.toggle('visible', $('categorias').getBoundingClientRect().bottom < 0), { passive: true });
+  addEventListener('scroll', () => $('mini').classList.toggle('visible', scrollY > 4), { passive: true });   
 })();
 
 
@@ -534,14 +543,14 @@ addEventListener('resize', () => requestAnimationFrame(ajustar));
     if (deCategoria) {
       const i = cat + paso;
       if (i < 0 || i >= D.categorias.length) return;
-      cat = i; guardar('cat', i); jornada = null;
+      cambiarCategoria(i);
     } else {
       const i = PESTANAS.findIndex(p => p[0] === pestana) + paso;
       if (i < 0 || i >= PESTANAS.length) return;
       pestana = PESTANAS[i][0]; guardar('pestana', pestana);
+      pintar();
+      window.scrollTo(0, 0);
     }
-    pintar();
-    window.scrollTo(0, 0);
     const m = $('cuerpo'); m.classList.remove('dcha', 'izda'); void m.offsetWidth; m.classList.add(dx < 0 ? 'dcha' : 'izda');
   }, { passive: true });
 })();
