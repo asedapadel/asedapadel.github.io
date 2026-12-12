@@ -146,6 +146,7 @@
   .ficha h3 { margin:0 0 6px; font:700 10px Poppins, Arial; letter-spacing:.08em; color:var(--muted); }
   .ficha .accion2 { border-radius:0; height:44px; }
   .pcab h2 .pildora { margin:0 0 0 auto; flex:none; }
+  .nomeq > span { white-space:nowrap; }    
   .capitan b { display:block; font:700 15px Poppins, Arial; }
   .capitan a { color:var(--navy); font-size:13px; -webkit-user-select:text; user-select:text; }
   .jugadores { display:grid; grid-template-columns:1fr 1fr; column-gap:12px; }
@@ -162,7 +163,13 @@
   .botones button:disabled { background:#EEF1F5; color:#B9C2CE; border-color:#EEF1F5; }
   .fcat { display:grid; grid-template-columns:96px 1fr; gap:8px; align-items:center; margin-top:8px; }
   .fcat span { border-left:4px solid var(--c); padding-left:7px; font:700 10.5px/1.25 Poppins, Arial; color:var(--muted); }
-  .club h3 { display:flex; align-items:center; gap:8px; color:var(--ink); font-size:13px; letter-spacing:0; }
+  .club h3 { display:flex; align-items:center; gap:8px; color:var(--ink); font-size:13px; letter-spacing:0; margin-bottom:4px; }
+  .club h3 .nc { flex:1; min-width:0; }
+  .club h3 button, .eqfila button { flex:none; height:30px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:#fff; font:700 11px Poppins, Arial; white-space:nowrap; }
+  .eqfila { display:flex; align-items:center; gap:6px; padding:6px 0; border-top:1px solid var(--line); }
+  .eqfila .nomeq { flex:1; min-width:0; font:700 12px Poppins, Arial; }
+  .eqfila.cat .nomeq { border-left:4px solid var(--c); padding-left:7px; }
+  .tarj > h3 + .eqfila { border-top:0; }
   .club { border-left:4px solid var(--club); }
   .nom.toca { text-decoration:underline dotted var(--muted); text-underline-offset:3px; }
 
@@ -508,20 +515,22 @@ function abrirDescargas() {
   D.categorias.forEach(c => c.tablas.forEach(t => t.filas.forEach(f => {
     const club = clubDe(f[0]); (clubes[club] = clubes[club] || []).push({ equipo: f[0], cat: c }); })));
   panel([el('b', '', ['ASEDA']), el('small', '', [D.temporada]), el('span', 'pildora', ['Descargas'])], [
-    el('div', 'tarj', [el('h3', '', ['CLASIFICACIONES']),
-      rejilla([b('Todas (PDF)', 'clasificaciones'), ...D.categorias.map(c => b(c.nombre, 'clasificacion', { cat: c.nombre }))])]),
+    
+    el('div', 'tarj', [el('h3', '', ['CATEGORÍAS']),
+      el('div', 'eqfila', [el('span', 'nomeq', ['Todas las categorías']), b('Clasificaciones', 'clasificaciones'), b('Calendarios', 'calendarios')]),
+      ...D.categorias.map(c => { const f = el('div', 'eqfila cat', [el('span', 'nomeq', [c.nombre]), b('Clasificación', 'clasificacion', { cat: c.nombre }),
+        b('Calendario', 'calendario', { cat: c.nombre })]); f.style.setProperty('--c', c.color); return f; })]),
     el('div', 'tarj', [el('h3', '', ['RESULTADOS POR JORNADA']), ...D.categorias.map(c => {
       const todas = [...new Set(c.encuentros.map(e => e.j))].sort((x, y) => x - y);
       const con = new Set(c.encuentros.filter(e => e.e === 'Jugado' || e.e === 'W.O.').map(e => e.j));
       return fila(c, todas.map(j => b('J' + j, 'resultados', { cat: c.nombre, j }, !con.has(j)))); })]),
-    el('div', 'tarj', [el('h3', '', ['CALENDARIOS']), rejilla(D.categorias.map(c => b(c.nombre, 'calendario', { cat: c.nombre })))]),
     el('div', 'tarj', [el('h3', '', ['DOCUMENTOS']), rejilla((D.documentos || []).length
       ? D.documentos.map(d => b(d.nombre + ' (PDF)', 'documento', d)) : [b('Bases Liga (PDF)', 'documento', {}, true)])]),
     ...Object.keys(clubes).sort((x, y) => nombreClub(x).localeCompare(nombreClub(y))).map(club => {
       const equipos = clubes[club].sort((x, y) => D.categorias.indexOf(x.cat) - D.categorias.indexOf(y.cat) || x.equipo.localeCompare(y.equipo));
-      const t = el('div', 'tarj club', [el('h3', '', [logo(equipos[0].equipo), nombreClub(club)]),
-        rejilla([b('Listado de jugadores', 'listadoClub', { club }), b('Calendario del club', 'calendarioClub', { club }),
-          ...equipos.map(x => b(club + ' ' + x.equipo.slice(-1) + ' · ' + abrevCat(x.cat.nombre), 'calendarioEquipo', { equipo: x.equipo, cat: x.cat.nombre }))])]);
+      const t = el('div', 'tarj club', [el('h3', '', [logo(equipos[0].equipo), el('span', 'nc', [nombreClub(club)]), b('Calendario del club', 'calendarioClub', { club })]),
+        ...equipos.map(x => el('div', 'eqfila', [el('span', 'nomeq', [el('span', '', [x.equipo + ' ·']), ' ', el('span', '', [abrevCat(x.cat.nombre)])]),
+          b('Listado', 'listado', { equipo: x.equipo, cat: x.cat.nombre }), b('Calendario', 'calendarioEquipo', { equipo: x.equipo, cat: x.cat.nombre })]))]);
       t.style.setProperty('--club', colorClub(equipos[0].equipo));
       return t;
     })
@@ -534,8 +543,9 @@ const nombreClub = abrev => (D.clubes[abrev] || {}).nombre || abrev;
 
 
 
-const LIBS = { h2c: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
-               pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js' };
+
+const LIBS = { h2c: ['libs/html2canvas-1.4.1.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
+               pdf: ['libs/jspdf-2.5.1.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'] };
 const DOC_CSS = `
    
   :root { --navy:#0E1A2B; --ink:#1B2433; --muted:#6B7686; --line:#E3E8EF; --bg:#F3F5F8; --lime:#C8F25A; }
@@ -712,7 +722,7 @@ const DOCS = (() => {
     const h = el('div', 'hoja' + (apaisada ? ' apaisada' : ''));
     h.style.setProperty('--c', color);
     h.append(el('div', 'dcab', [el('div', 'marca', [el('small', '', [D.temporada]), el('b', '', ['ASEDA'])]),
-               el('span', 'tit', [titulo, detalle ? el('span', '', [detalle]) : '']), el('span', 'tit', [pildora, escudo || '']), derecha ? el('span', 'tit der', [derecha]) : '']),
+               el('span', 'tit', [titulo, detalle ? el('span', '', [detalle]) : '']), pildora ? el('span', 'tit', [pildora, escudo || '']) : '', derecha ? el('span', 'tit der', [derecha]) : '']),
              el('div', 'dcuerpo', cuerpo));
     return h;
   }
@@ -814,7 +824,8 @@ const DOCS = (() => {
       if (d.length) cuerpo.append(el('div', 'desc', [(d.length > 1 ? 'Descansan: ' : 'Descansa: ') + d.join(' · ')]));
       rej.append(el('div', 'caja jt', [el('h3', '', ['JORNADA ' + j, el('span', '', [finde(lista[0].f)])]), cuerpo]));
     });
-    return hoja('Calendario', '', c.nombre, c.color, [rej]);
+    rej.style.gridTemplateRows = 'repeat(' + Math.ceil(rej.children.length / 2) + ', minmax(0,1fr))';
+  return hoja('Calendario', '', c.nombre, c.color, [rej]);
   }
 
   
@@ -865,29 +876,38 @@ const DOCS = (() => {
       if (!cuerpo.children.length) cuerpo.append(el('div', 'desc', ['Sin encuentros']));
       rej.append(el('div', 'caja jt', [el('h3', '', [el('span', 'fe', [finde(f)])]), cuerpo]));
     });
-    return hoja('Calendario', '', info.nombre, info.color, [rej], false, logo(Object.keys(D.equipos).find(n => clubDe(n) === club) || club));
+    
+  rej.style.gridTemplateRows = 'repeat(' + Math.ceil(rej.children.length / 2) + ', minmax(0,1fr))';
+  return hoja('Calendario', '', info.nombre, info.color, [rej], false, logo(Object.keys(D.equipos).find(n => clubDe(n) === club) || club));
   }
 
   
   function docListado(c, eq) {
     const p = D.plantillas[c.nombre][eq], jug = el('div', 'jug');
     for (let i = 0; i < 30; i++) jug.append(el('div', p.jugadores[i] ? '' : 'vacio', [el('i', '', [i + 1]), p.jugadores[i] ? cabe(p.jugadores[i]) : '']));
-    const banda = el('div', 'banda', [logo(eq), el('h2', '', [completo(eq)])]);
+    const banda = el('div', 'banda', [logo(eq), el('h2', '', [corto(completo(eq) + ' · ' + c.nombre)])]);
     const caja = el('div', 'caja ficha', [banda,
       el('div', 'capi sinfranja', [el('span', 'eti', ['CAPITÁN']), el('b', '', [p.capitan]), p.correo ? el('a', '', [p.correo]) : '']), jug]);
     caja.style.setProperty('--club', colorClub(eq));
-    return hoja('Listado de jugadores', '', c.nombre, c.color, [caja]);
+    return hoja('Listado de jugadores', '', '', c.color, [caja]);   
   }
 
   return { docClasificacion, docResultados, docCalendario, docCalendarioEquipo, docCalendarioClub, docListado, encoger, completo };
 })();
 
-const cargarScript = src => new Promise((ok, mal) => {
-  if (document.querySelector('script[src="' + src + '"]')) return ok();
+const cargados = {};
+const cargarUno = src => new Promise((ok, mal) => {
   const s = document.createElement('script'); s.src = src; s.onload = ok;
-  s.onerror = () => { s.remove(); mal(new Error('no se ha podido cargar el generador (¿sin conexión?)')); };
+  s.onerror = () => { s.remove(); mal(); };
   document.head.append(s);
 });
+
+async function cargarScript(fuentes) {
+  const clave = fuentes[0];
+  if (cargados[clave]) return;
+  for (const src of fuentes) { try { await cargarUno(src); cargados[clave] = true; return; } catch (e) {} }
+  throw new Error('no se ha podido cargar el generador (¿sin conexión?)');
+}
 let marcoDocs;
 function imprenta() {
   if (marcoDocs) return marcoDocs;
@@ -928,16 +948,11 @@ async function descargar(tipo, x) {
   if (tipo === 'clasificaciones') { hojas = D.categorias.map(c => () => DOCS.docClasificacion(c)); nombre = 'Clasificaciones'; }
   else if (tipo === 'clasificacion') { hojas = [() => DOCS.docClasificacion(cat(x.cat))]; nombre = 'Clasificación ' + x.cat; }
   else if (tipo === 'resultados') { hojas = [() => DOCS.docResultados(cat(x.cat), x.j)]; nombre = 'Resultados ' + x.cat + ' J' + x.j; }
+  else if (tipo === 'calendarios') { hojas = D.categorias.map(c => () => DOCS.docCalendario(c)); nombre = 'Calendarios'; }
   else if (tipo === 'calendario') { hojas = [() => DOCS.docCalendario(cat(x.cat))]; nombre = 'Calendario ' + x.cat; }
   else if (tipo === 'calendarioEquipo') { hojas = [() => DOCS.docCalendarioEquipo(cat(x.cat), x.equipo)]; nombre = 'Calendario ' + DOCS.completo(x.equipo) + ' ' + x.cat; }
   else if (tipo === 'calendarioClub') { hojas = [() => DOCS.docCalendarioClub(x.club)]; nombre = 'Calendario ' + nombreClub(x.club); }
   else if (tipo === 'listado') { hojas = [() => DOCS.docListado(cat(x.cat), x.equipo)]; nombre = 'Listado ' + DOCS.completo(x.equipo) + ' ' + x.cat; }
-  else if (tipo === 'listadoClub') {
-    
-    hojas = D.categorias.flatMap(c => Object.keys((D.plantillas || {})[c.nombre] || {}).filter(n => clubDe(n) === x.club).sort()
-      .map(n => () => DOCS.docListado(c, n)));
-    nombre = 'Listados ' + nombreClub(x.club);
-  }
   if (!hojas || !hojas.length) return;
   generando = true;
   const aviso = el('div', 'generando', [el('span', '', ['Generando documento…'])]);
