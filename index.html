@@ -11,10 +11,11 @@
 <style>
   :root { --navy:#0E1A2B; --box:#18283F; --ink:#1B2433; --muted:#6B7686; --line:#E3E8EF; --bg:#F3F5F8; --lime:#C8F25A; --cat:#C8F25A; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html { touch-action:manipulation; }
+  html { touch-action:manipulation; overflow-x:hidden; }
+  main { touch-action:pan-y; }    
    
   body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:500 13px/1.3 Poppins, Arial, sans-serif; }
+  body { overflow-x:hidden; margin:0; background:var(--bg); color:var(--ink); font:500 13px/1.3 Poppins, Arial, sans-serif; }
   button { font:inherit; color:inherit; cursor:pointer; }
   [hidden] { display:none !important; }
   .ajusta { white-space:nowrap; overflow:hidden; }
@@ -54,7 +55,13 @@
   #pestanas button.activo svg { color:var(--navy); }
   #pestanas button.activo::before { content:''; position:absolute; top:0; width:34px; height:3px; border-radius:0 0 3px 3px; background:var(--cat); }
   #pestanas button { position:relative; }
+  #pestanas, #pestanas button { background:#24344C; border-color:#24344C; color:#AEB9C9; }
+  #pestanas button.activo { background:var(--navy); color:#fff; }
+  #pestanas button.activo svg { color:var(--cat); }
 
+  @keyframes desdeDcha { from { transform:translateX(40px); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes desdeIzda { from { transform:translateX(-40px); opacity:0; } to { transform:none; opacity:1; } }
+  main.dcha { animation:desdeDcha .18s ease-out; } main.izda { animation:desdeIzda .18s ease-out; }
   main { padding:10px 10px 4px; max-width:620px; margin:0 auto; }
   footer .pista { color:var(--ink); font-weight:400; }
   footer { max-width:620px; margin:0 auto; padding:6px 12px 18px; color:var(--muted); font-size:10px; line-height:1.5; }
@@ -180,6 +187,7 @@ const MESES = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV'
 const PESTANAS = [['clasificacion','Clasificación'], ['resultados','Resultados'], ['calendario','Calendario']];
 const $ = id => document.getElementById(id);
 const ICONO_VS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l3 10 3-10M21 8.5C20.3 7.6 19.3 7 18 7c-1.7 0-3 .9-3 2.3 0 3 6 1.9 6 5 0 1.5-1.4 2.7-3.2 2.7-1.4 0-2.5-.6-3.2-1.6"/></svg>';
+const Q = new URLSearchParams(location.search);
 const ICONOS = {
   clasificacion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>',
   resultados: ICONO_VS,
@@ -338,32 +346,27 @@ addEventListener('resize', () => requestAnimationFrame(() => { if (completa) col
 
 
 (() => {
-  const dedos = new Map();
-  let antes = null;
-  const estado = () => {
-    const p = [...dedos.values()];
-    if (p.length === 1) return { x: p[0].x, y: p[0].y, d: 0 };
-    return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) };
-  };
   const zona = $('completa');
-  zona.addEventListener('pointerdown', e => {
-    if (e.target.id === 'cerrar') return;
-    zona.setPointerCapture(e.pointerId);
-    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); antes = estado();
-  });
-  zona.addEventListener('pointermove', e => {
-    if (!dedos.has(e.pointerId)) return;
-    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const ahora = estado();
-    if (dedos.size >= 2 && antes.d) ampliar(ahora.d / antes.d, ahora.x, ahora.y);
-    if (vista.z > 1) { vista.x += ahora.x - antes.x; vista.y += ahora.y - antes.y; pintarVista(); }
+  let antes = null;
+  const leer = t => t.length === 1 ? { x: t[0].clientX, y: t[0].clientY, d: 0 }
+    : { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2,
+        d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) };
+  const mover = ahora => {
+    if (antes && ahora.d && antes.d) ampliar(ahora.d / antes.d, ahora.x, ahora.y);
+    if (antes && vista.z > 1) { vista.x += ahora.x - antes.x; vista.y += ahora.y - antes.y; pintarVista(); }
     antes = ahora;
-  });
-  const soltar = e => { dedos.delete(e.pointerId); antes = dedos.size ? estado() : null; };
-  zona.addEventListener('pointerup', soltar);
-  zona.addEventListener('pointercancel', soltar);
+  };
+  zona.addEventListener('touchstart', e => { if (e.target.id !== 'cerrar') { e.preventDefault(); antes = leer(e.touches); } }, { passive: false });
+  zona.addEventListener('touchmove', e => { e.preventDefault(); if (e.touches.length) mover(leer(e.touches)); }, { passive: false });
+  zona.addEventListener('touchend', e => { antes = e.touches.length ? leer(e.touches) : null; });
+  zona.addEventListener('touchcancel', () => { antes = null; });
+  let raton = false;
+  zona.addEventListener('mousedown', e => { if (e.target.id !== 'cerrar') { raton = true; antes = { x: e.clientX, y: e.clientY, d: 0 }; } });
+  addEventListener('mousemove', e => { if (raton) mover({ x: e.clientX, y: e.clientY, d: 0 }); });
+  addEventListener('mouseup', () => { raton = false; antes = null; });
   zona.addEventListener('wheel', e => { e.preventDefault(); ampliar(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
 })();
+
 
 
 function marcador(e) {
@@ -475,6 +478,39 @@ function ajustar() {
   });
 }
 addEventListener('resize', () => requestAnimationFrame(ajustar));
+
+
+
+(() => {
+  let ini = null;
+  const zona = document;   
+  zona.addEventListener('touchstart', e => {
+    if (completa || e.touches.length !== 1 || !e.target.closest || e.target.closest('#pestanas')) { ini = null; return; }
+    const desliza = e.target.closest('.tabla');   
+    ini = desliza && desliza.scrollWidth > desliza.clientWidth ? null
+        : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), cat: !!e.target.closest('header, #categorias') };
+  }, { passive: true });
+  zona.addEventListener('touchend', e => {
+    if (!ini) return;
+    const dx = e.changedTouches[0].clientX - ini.x, dy = e.changedTouches[0].clientY - ini.y;
+    const rapido = Date.now() - ini.t < 700, deCategoria = ini.cat;
+    ini = null;
+    if (!rapido || Math.abs(dx) < 60 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
+    const paso = dx < 0 ? 1 : -1;
+    if (deCategoria) {
+      const i = cat + paso;
+      if (i < 0 || i >= D.categorias.length) return;
+      cat = i; guardar('cat', i); jornada = null;
+    } else {
+      const i = PESTANAS.findIndex(p => p[0] === pestana) + paso;
+      if (i < 0 || i >= PESTANAS.length) return;
+      pestana = PESTANAS[i][0]; guardar('pestana', pestana);
+    }
+    pintar();
+    window.scrollTo(0, 0);
+    const m = $('cuerpo'); m.classList.remove('dcha', 'izda'); void m.offsetWidth; m.classList.add(dx < 0 ? 'dcha' : 'izda');
+  }, { passive: true });
+})();
 
 new ResizeObserver(() => document.body.style.setProperty('--barra', $('pestanas').offsetHeight + 14 + 'px')).observe($('pestanas'));
 
