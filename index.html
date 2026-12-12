@@ -47,6 +47,15 @@
     padding:0 4px; white-space:nowrap; display:flex; align-items:center; justify-content:center; gap:6px; }
   .barra button:last-child { border-right:0; }
    
+  #mini { position:fixed; left:0; right:0; top:0; z-index:6; background:var(--navy); color:#fff; display:flex; align-items:center; gap:10px;
+    padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; border-bottom:3px solid var(--cat);
+    transform:translateY(-110%); transition:transform .2s ease; }
+  #mini.visible { transform:none; }
+  #mini b { font:700 17px/1 Poppins, Arial; letter-spacing:.02em; }
+  #mini small { color:var(--lime); font:700 9px Poppins, Arial; letter-spacing:.12em; }
+  #mini span { margin-left:auto; font:700 12px Poppins, Arial; padding:4px 10px; border-radius:7px; background:#fff; color:var(--navy);
+    box-shadow:inset 0 -3px 0 var(--cat); }
+   
   header { border-bottom:0; }
   #categorias { display:flex; gap:2px; margin:0; padding:0 10px 10px; border:0; background:var(--navy); border-bottom:4px solid var(--cat); }
   #categorias button { flex:1; height:36px; border:0; border-radius:0; background:#24344C; color:#AEB9C9; }
@@ -187,6 +196,7 @@
   <a class="accion pri" id="enviar" target="_blank" rel="noopener">Enviar Resultado</a>
 </header>
 <nav class="barra" id="categorias"></nav>
+<div id="mini" aria-hidden="true"><b>ASEDA</b><small id="miniTemporada"></small><span id="miniCat"></span></div>
 <nav class="barra" id="pestanas"></nav>
 <main id="cuerpo"><div class="aviso">Cargando…</div></main>
 <footer id="pie"></footer>
@@ -456,6 +466,7 @@ function calendario(c) {
 function pintar() {
   $('pestanas').classList.remove('oculto');
   barras();
+  $('miniCat').textContent = D.categorias[cat].nombre;
   const c = D.categorias[cat];
   const f = { clasificacion, resultados, calendario }[pestana];
   $('cuerpo').replaceChildren(...(c.encuentros.length || pestana === 'clasificacion' ? f(c) : [el('div', 'aviso', ['Sin datos.'])]));
@@ -498,6 +509,8 @@ addEventListener('resize', () => requestAnimationFrame(ajustar));
     $('pestanas').classList.toggle('oculto', d > 0 && y > 40);
     ultima = y;
   }, { passive: true });
+  
+  addEventListener('scroll', () => $('mini').classList.toggle('visible', $('categorias').getBoundingClientRect().bottom < 0), { passive: true });
 })();
 
 
@@ -506,10 +519,10 @@ addEventListener('resize', () => requestAnimationFrame(ajustar));
   let ini = null;
   const zona = document;   
   zona.addEventListener('touchstart', e => {
-    if (completa || e.touches.length !== 1 || !e.target.closest || e.target.closest('#pestanas')) { ini = null; return; }
+    if (completa || e.touches.length !== 1 || !e.target.closest || e.target.closest('header, #categorias')) { ini = null; return; }
     const desliza = e.target.closest('.tabla');   
     ini = desliza && desliza.scrollWidth > desliza.clientWidth ? null
-        : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), cat: !!e.target.closest('header, #categorias') };
+        : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), cat: !e.target.closest('#pestanas') };
   }, { passive: true });
   zona.addEventListener('touchend', e => {
     if (!ini) return;
@@ -539,6 +552,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 fetch('datos.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   D = d;
   $('temporada').textContent = D.temporada;
+  $('miniTemporada').textContent = D.temporada;
   $('enviar').href = D.formulario;
   cat = Math.min(Number(leer('cat', 0)) || 0, D.categorias.length - 1);
   if (!PESTANAS.some(p => p[0] === pestana)) pestana = 'clasificacion';
