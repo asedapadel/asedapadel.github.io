@@ -82,8 +82,8 @@
   @keyframes desdeIzda { from { transform:translateX(-40px); opacity:0; } to { transform:none; opacity:1; } }
   main.dcha { animation:desdeDcha .18s ease-out; } main.izda { animation:desdeIzda .18s ease-out; }
   main { padding:10px 10px 4px; max-width:620px; margin:0 auto; }
-  footer .pista { color:var(--ink); font-weight:400; }
-  footer { max-width:620px; margin:0 auto; padding:6px 12px 18px; color:var(--muted); font-size:10px; line-height:1.5; }
+  main > :last-child { margin-bottom:0; }
+  footer { max-width:620px; margin:0 auto; padding:4px 12px 18px; color:var(--muted); font-size:10px; line-height:1.5; }
 
    
   .tabla { overflow-x:auto; margin-bottom:12px; }
@@ -502,7 +502,7 @@ function pintar() {
   $('cuerpo').replaceChildren(...(c.encuentros.length || pestana === 'clasificacion' ? f(c) : [el('div', 'aviso', ['Sin datos.'])]));
   const act = new Date(D.actualizado);
   const pie = [];
-  if (pestana === 'clasificacion') pie.push(el('b', 'pista', ['Toca la clasificación para ver sets y juegos']),
+  if (pestana === 'clasificacion') pie.push('Toca la clasificación para ver sets y juegos',
     'Pts: puntos · J: jugados · G: ganados · P: perdidos · Dif: diferencia');
   pie.push('Actualizado el ' + act.getDate() + ' ' + MESES[act.getMonth()].toLowerCase() + ' a las ' + D.actualizado.slice(11, 16));
   $('pie').replaceChildren(...pie.flatMap((t, i) => i ? [el('br'), t] : [t]));
