@@ -60,12 +60,14 @@
 
    
   .tabla { overflow-x:auto; margin-bottom:12px; }
-  .tabla > div { min-width:340px; }
+  .tabla > div { min-width:330px; }
   .titulo { display:flex; align-items:center; gap:7px; margin:6px 2px 6px; font:700 11px Poppins, Arial; letter-spacing:.06em; color:var(--muted); }
   .titulo::before { content:''; width:4px; height:14px; border-radius:2px; background:var(--c); }
-  .fila { display:grid; grid-template-columns:16px 24px minmax(90px,1fr) 30px repeat(3,16px) 17px 17px 21px 22px 22px 27px;
-    font-variant-numeric:tabular-nums;
-    align-items:center; text-align:center; }
+  .fila { display:grid; font-variant-numeric:tabular-nums; align-items:center; text-align:center; }
+   
+  .fila.res { grid-template-columns:18px 26px minmax(0,1fr) 36px repeat(3,22px) 24px 24px 30px; }
+   
+  .fila.com { grid-template-columns:22px 30px minmax(0,1fr) 40px repeat(3,26px) repeat(3,28px) repeat(3,28px) 34px 34px 40px; }
   .cab { background:var(--navy); color:#fff; border:1px solid var(--navy); border-radius:8px; height:34px; margin-bottom:4px; font:700 8px Poppins, Arial; }
   .cab .g { color:var(--lime); font-size:7px; white-space:nowrap; grid-row:1; align-self:end; padding-bottom:1px;
     border-bottom:1px solid #34486A; margin:0 2px; }
@@ -81,8 +83,25 @@
   .eq.r1 { --marca:#EE9A8F; } .eq.r2 { --marca:#D9483B; }
   .pos { font:700 12px Poppins, Arial; padding-left:4px; }
   .nom { text-align:left; padding-left:6px; font:700 12px/1.15 Poppins, Arial; }
-  .pts { background:var(--navy); color:var(--lime); font:700 12px/22px Poppins, Arial; border-radius:5px; margin:0 3px 0 4px; }
-  .eq .pj { font-size:9.5px; white-space:nowrap; }
+  .pts { background:var(--navy); color:var(--lime); font:700 14px/26px Poppins, Arial; border-radius:6px; margin:0 3px 0 4px; }
+  .eq .pj { font-size:12px; white-space:nowrap; }
+  .cab.res { font-size:9px; } .cab.res .g { font-size:7.5px; }
+  .tabla { cursor:zoom-in; }
+
+   
+  #completa { position:fixed; inset:0; z-index:20; background:var(--bg); overflow:hidden; cursor:zoom-out; }
+  #completa .hoja { position:absolute; left:50%; top:50%; width:760px; transform-origin:center; }
+  #completa .cabhoja { display:flex; align-items:center; gap:10px; background:var(--navy); color:#fff; border-radius:10px;
+    padding:6px 14px; margin-bottom:6px; border-bottom:3px solid var(--cat); font:700 15px Poppins, Arial; }
+  #completa .cabhoja span { color:var(--lime); font-size:10px; letter-spacing:.08em; border-left:2px solid var(--cat); padding-left:10px; }
+  #completa .tabla { margin-bottom:6px; cursor:inherit; } #completa .tabla > div { min-width:0; }
+  #completa .eq { height:29px; margin-bottom:2px; } #completa .eq .pj { font-size:12px; }
+  #completa .pts { font-size:13px; line-height:22px; }
+  #completa .cab { height:30px; margin-bottom:3px; }
+  #completa .titulo { margin:4px 2px; }
+  #cerrar { position:absolute; top:8px; right:8px; z-index:21; width:36px; height:36px; border:0; border-radius:50%;
+    background:rgba(14,26,43,.8); color:#fff; font-size:16px; }
+  #completa.girada #cerrar { top:auto; bottom:8px; }
   .eq > span:not(.pts) { line-height:1.1; }
   .dif { font-weight:700; }
   .logo { width:22px; height:22px; border-radius:5px; display:flex; align-items:center; justify-content:center; overflow:hidden;
@@ -154,6 +173,7 @@
 <nav class="barra" id="pestanas"></nav>
 <main id="cuerpo"><div class="aviso">Cargando…</div></main>
 <footer id="pie"></footer>
+<div id="completa" hidden></div>
 <script>
 const MESES = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 const PESTANAS = [['clasificacion','Clasificación'], ['resultados','Resultados'], ['calendario','Calendario']];
@@ -209,36 +229,97 @@ function barras() {
 }
 
 
-function clasificacion(c) {
-  const partes = [];
-  c.tablas.forEach((t, k) => {
+
+const MODOS = {
+  res: [['ENCUENTROS', [2, 3, 4], ['J','G','P']], ['PARTIDOS', [5, 6, 7], ['F','C','Dif']]],
+  com: [['ENCUENTROS', [2, 3, 4], ['J','G','P']], ['PARTIDOS', [5, 6, 7], ['F','C','Dif']],
+        ['SETS', [8, 9, 10], ['F','C','Dif']], ['JUEGOS', [11, 12, 13], ['F','C','Dif']]]};
+
+function clasificacion(c, modo) {
+  modo = modo || 'res';
+  const partes = [], grupos = MODOS[modo];
+  const conConsolacion = c.tablas.some(x => x.grupo === 'Consolación');
+  c.tablas.forEach(t => {
     const caja = el('div');
     caja.style.setProperty('--c', t.color);
-    const conConsolacion = c.tablas.some(x => x.grupo === 'Consolación');
     if (t.grupo === 'Consolación') caja.append(el('div', 'titulo', ['CONSOLACIÓN ' + c.nombre.toUpperCase()]));
     else if (conConsolacion) caja.append(el('div', 'titulo', ['CUADRO PRINCIPAL']));
-    const cab = el('div', 'fila cab');
+    const cab = el('div', 'fila cab ' + modo);
     cab.append(el('span', 'e', ['EQUIPO']), el('span', 'p', ['PTS']));
-    [['ENCUENTROS', 5, ['J','G','P']], ['PARTIDOS', 8, ['F','C','Dif']], ['JUEGOS', 11, ['F','C','Dif']]].forEach(([g, col, s]) => {
+    grupos.forEach(([g, , s], k) => {
+      const col = 5 + k * 3;
       const gg = el('span', 'g', [g]); gg.style.gridColumn = col + ' / span 3'; cab.append(gg);
       s.forEach((x, i) => { const ss = el('span', 's', [x]); ss.style.gridColumn = col + i; cab.append(ss); });
     });
     caja.append(cab);
-    const n = t.filas.length, consolacion = !!t.grupo && t.grupo === 'Consolación', oro = c.nombre === 'Oro Femenino';
+    const n = t.filas.length, consolacion = t.grupo === 'Consolación', oro = c.nombre === 'Oro Femenino';
     t.filas.forEach((f, i) => {
       let m = '';
       if (i === 0) m = 'm1'; else if (i === 1 && !consolacion) m = 'm2';
       if (oro && i === n - 2) m = 'r1'; if (oro && i === n - 1) m = 'r2';
-      const [nombre, pts, J, G, P, pf, pc, pd, jf, jc, jd] = f;
-      const pj = (v, dif) => el('span', 'pj' + (dif ? ' dif' : ''), [dif ? num(v, 1) : v]);
-      caja.append(el('div', 'fila eq ' + m, [el('span', 'pos', [i + 1]), logo(nombre), el('span', 'nom ajusta', [nombre]),
-        el('span', 'pts', [pts]), pj(J), pj(G), pj(P),
-        pj(pf), pj(pc), pj(pd, 1), pj(jf), pj(jc), pj(jd, 1)]));
+      const celdas = [];
+      grupos.forEach(([, cols, s]) => cols.forEach((k, i2) => {
+        const dif = s[i2] === 'Dif';
+        celdas.push(el('span', 'pj' + (dif ? ' dif' : ''), [dif ? num(f[k], 1) : f[k]]));
+      }));
+      caja.append(el('div', 'fila eq ' + modo + ' ' + m, [el('span', 'pos', [i + 1]), logo(f[0]),
+        el('span', 'nom ajusta', [f[0]]), el('span', 'pts', [f[1]]), ...celdas]));
     });
-    partes.push(el('div', 'tabla', [caja]));
+    const tabla = el('div', 'tabla', [caja]);
+    if (modo === 'res') tabla.onclick = () => abrirCompleta(true);
+    partes.push(tabla);
   });
   return partes;
 }
+
+
+
+let completa = null;   
+const esMovil = () => matchMedia('(pointer: coarse)').matches;
+const apaisado = () => innerWidth > innerHeight;
+
+function abrirCompleta(porToque) {
+  const c = D.categorias[cat];
+  const hoja = el('div', 'hoja', [el('div', 'cabhoja', ['ASEDA', el('span', '', ['CLASIFICACIÓN · ' + c.nombre.toUpperCase()])]),
+                                  ...clasificacion(c, 'com')]);
+  const cerrar = el('button', '', ['✕'], { type: 'button', id: 'cerrar' }); cerrar.setAttribute('aria-label', 'Cerrar');
+  $('completa').replaceChildren(hoja, cerrar);   
+  $('completa').hidden = false;
+  completa = porToque ? 'toque' : 'giro';
+  if (porToque && $('completa').requestFullscreen && !apaisado()) $('completa').requestFullscreen().catch(() => {});
+  colocarCompleta();
+}
+
+function colocarCompleta() {
+  const hoja = $('completa').querySelector('.hoja');
+  if (!hoja) return;
+  hoja.style.transform = 'translate(-50%,-50%)';
+  ajustar();
+  const girar = !apaisado(), W = girar ? innerHeight : innerWidth, H = girar ? innerWidth : innerHeight;
+  $('completa').classList.toggle('girada', girar);   
+  hoja.style.width = '760px';
+  let k = Math.min((W - 24) / 760, (H - 24) / hoja.offsetHeight);
+  hoja.style.width = (W - 24) / k + 'px';   
+  ajustar();
+  hoja.style.transform = 'translate(-50%,-50%)' + (girar ? ' rotate(90deg)' : '') + ' scale(' + k + ')';
+}
+
+function cerrarCompleta() {
+  $('completa').hidden = true;
+  $('completa').replaceChildren();
+  completa = null;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$('completa').onclick = cerrarCompleta;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCompleta(); });
+
+function alGirar() {
+  if (!D) return;
+  if (esMovil() && apaisado() && pestana === 'clasificacion' && !completa) abrirCompleta(false);
+  else if (completa === 'giro' && !apaisado()) cerrarCompleta();
+  else if (completa) colocarCompleta();
+}
+addEventListener('resize', () => requestAnimationFrame(alGirar));
 
 
 function marcador(e) {
@@ -323,7 +404,8 @@ function pintar() {
   $('cuerpo').replaceChildren(...(c.encuentros.length || pestana === 'clasificacion' ? f(c) : [el('div', 'aviso', ['Sin datos.'])]));
   const act = new Date(D.actualizado);
   const pie = [];
-  if (pestana === 'clasificacion') pie.push('Pts: puntos · J: jugados · G: ganados · P: perdidos · F: a favor · C: en contra · Dif: diferencia');
+  if (pestana === 'clasificacion') pie.push('Pts: puntos · J: jugados · G: ganados · P: perdidos · F: a favor · C: en contra · Dif: diferencia',
+    'Toca la clasificación o gira el móvil para ver sets y juegos');
   pie.push('Actualizado el ' + act.getDate() + ' ' + MESES[act.getMonth()].toLowerCase() + ' a las ' + D.actualizado.slice(11, 16));
   $('pie').replaceChildren(...pie.flatMap((t, i) => i ? [el('br'), t] : [t]));
   requestAnimationFrame(ajustar);
@@ -359,6 +441,7 @@ fetch('datos.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   cat = Math.min(Number(leer('cat', 0)) || 0, D.categorias.length - 1);
   if (!PESTANAS.some(p => p[0] === pestana)) pestana = 'clasificacion';
   pintar();
+  alGirar();
 }).catch(() => { $('cuerpo').replaceChildren(el('div', 'aviso', ['No se han podido cargar los datos. Recarga la página.'])); });
 </script>
 </body>
