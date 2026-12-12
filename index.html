@@ -64,19 +64,15 @@
   #categorias button.activo { background:#fff; color:var(--navy); box-shadow:inset 0 -3px 0 var(--c); }    
 
    
-  #pestanas { position:fixed; left:0; right:0; bottom:0; z-index:5; border-top:1px solid var(--line); border-bottom:0; background:#fff; padding-bottom:env(safe-area-inset-bottom, 0px); }
-  body { padding-bottom:var(--barra, calc(76px + env(safe-area-inset-bottom, 0px))); }
-  #pestanas button { flex-direction:column; gap:3px; height:62px; border:0; background:#fff; color:var(--muted); font-size:10.5px; }
-  #pestanas button svg { width:22px; height:22px; }
-  #pestanas button.activo { color:var(--navy); background:#fff; }
-  #pestanas button.activo svg { color:var(--navy); }
-  #pestanas button.activo::before { content:''; position:absolute; top:0; width:34px; height:3px; border-radius:0 0 3px 3px; background:var(--cat); }
-  #pestanas button { position:relative; }
-  #pestanas { transition:transform .22s ease; }
+  #pestanas { position:fixed; left:0; right:0; bottom:0; z-index:5; border-top:1px solid #24344C; border-bottom:0; background:#24344C;
+    padding-bottom:env(safe-area-inset-bottom, 0px); transition:transform .22s ease; }
   #pestanas.oculto { transform:translateY(100%); }    
-  #pestanas, #pestanas button { background:#24344C; border-color:#24344C; color:#AEB9C9; }
+  body { padding-bottom:var(--barra, calc(76px + env(safe-area-inset-bottom, 0px))); }
+  #pestanas button { position:relative; flex-direction:column; gap:3px; height:62px; border:0; background:#24344C; color:#AEB9C9; font-size:10.5px; }
+  #pestanas button svg { width:22px; height:22px; }
   #pestanas button.activo { background:var(--navy); color:#fff; }
   #pestanas button.activo svg { color:var(--cat); }
+  #pestanas button.activo::before { content:''; position:absolute; top:0; width:34px; height:3px; border-radius:0 0 3px 3px; background:var(--cat); }
 
   @keyframes desdeDcha { from { transform:translateX(40px); opacity:0; } to { transform:none; opacity:1; } }
   @keyframes desdeIzda { from { transform:translateX(-40px); opacity:0; } to { transform:none; opacity:1; } }
@@ -88,8 +84,6 @@
    
   .tabla { overflow-x:auto; margin-bottom:12px; }
   .tabla > div { min-width:330px; }
-  .titulo { display:flex; align-items:center; gap:7px; margin:6px 2px 6px; font:700 11px Poppins, Arial; letter-spacing:.06em; color:var(--muted); }
-  .titulo::before { content:''; width:4px; height:14px; border-radius:2px; background:var(--c); }
   .fila { display:grid; font-variant-numeric:tabular-nums; align-items:center; text-align:center; }
    
   .fila.res { grid-template-columns:18px 26px minmax(0,1fr) 36px repeat(3,24px) 12px 26px 26px; }    
@@ -183,7 +177,6 @@
   #completa .eq { height:29px; margin-bottom:2px; } #completa .eq .pj { font-size:12px; }
   #completa .pts { font-size:13px; line-height:22px; }
   #completa .cab { height:30px; margin-bottom:3px; }
-  #completa .titulo { margin:4px 2px; }
   #cerrar { position:absolute; top:8px; right:8px; z-index:21; width:36px; height:36px; border:0; border-radius:50%;
     background:rgba(14,26,43,.8); color:#fff; font-size:16px; }
   #completa.girada #cerrar { top:auto; bottom:8px; }
@@ -265,7 +258,6 @@ const MESES = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV'
 const PESTANAS = [['clasificacion','Clasificación'], ['resultados','Resultados'], ['calendario','Calendario']];
 const $ = id => document.getElementById(id);
 const ICONO_VS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l3 10 3-10M21 8.5C20.3 7.6 19.3 7 18 7c-1.7 0-3 .9-3 2.3 0 3 6 1.9 6 5 0 1.5-1.4 2.7-3.2 2.7-1.4 0-2.5-.6-3.2-1.6"/></svg>';
-const Q = new URLSearchParams(location.search);
 const ICONOS = {
   clasificacion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>',
   resultados: ICONO_VS,
@@ -281,7 +273,6 @@ function el(tag, clase, hijos, attrs) {
   Object.assign(e, attrs || {});
   return e;
 }
-const esc = s => String(s);
 const finde = iso => {
   const d = new Date(iso + 'T12:00'), e = new Date(d); e.setDate(d.getDate() + 1);
   return d.getMonth() === e.getMonth() ? d.getDate() + '-' + e.getDate() + ' ' + MESES[d.getMonth()]
@@ -452,7 +443,7 @@ addEventListener('resize', () => requestAnimationFrame(() => { if (completa) col
 (() => {
   const zona = $('completa');
   let antes = null;
-  const leer = t => t.length === 1 ? { x: t[0].clientX, y: t[0].clientY, d: 0 }
+  const toques = t => t.length === 1 ? { x: t[0].clientX, y: t[0].clientY, d: 0 }
     : { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2,
         d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) };
   const mover = ahora => {
@@ -460,9 +451,9 @@ addEventListener('resize', () => requestAnimationFrame(() => { if (completa) col
     if (antes && vista.z > 1) { vista.x += ahora.x - antes.x; vista.y += ahora.y - antes.y; pintarVista(); }
     antes = ahora;
   };
-  zona.addEventListener('touchstart', e => { if (e.target.id !== 'cerrar') { e.preventDefault(); antes = leer(e.touches); } }, { passive: false });
-  zona.addEventListener('touchmove', e => { e.preventDefault(); if (e.touches.length) mover(leer(e.touches)); }, { passive: false });
-  zona.addEventListener('touchend', e => { antes = e.touches.length ? leer(e.touches) : null; });
+  zona.addEventListener('touchstart', e => { if (e.target.id !== 'cerrar') { e.preventDefault(); antes = toques(e.touches); } }, { passive: false });
+  zona.addEventListener('touchmove', e => { e.preventDefault(); if (e.touches.length) mover(toques(e.touches)); }, { passive: false });
+  zona.addEventListener('touchend', e => { antes = e.touches.length ? toques(e.touches) : null; });
   zona.addEventListener('touchcancel', () => { antes = null; });
   let raton = false;
   zona.addEventListener('mousedown', e => { if (e.target.id !== 'cerrar') { raton = true; antes = { x: e.clientX, y: e.clientY, d: 0 }; } });
@@ -537,7 +528,6 @@ function abrirDescargas() {
   ], '', true);
 }
 const abrevCat = n => ({ 'Oro Femenino': 'Oro FEM', 'Plata Femenino': 'Plata FEM', 'Masculino': 'MASC' })[n] || n;
-const clubNombreCorto = n => clubDe(n);
 const nombreClub = abrev => (D.clubes[abrev] || {}).nombre || abrev;
 
 
@@ -564,11 +554,7 @@ const DOC_CSS = `
   .dcab .tit .logo { --lg:30px; margin:-6px 0; }
   .dcab .tit.der { margin-left:auto; border-left:0; color:var(--lime); }
   .jt h3 span.fe { font-size:13px; }
-  .dcab .tit span { color:var(--lime); font-weight:700; margin-left:8px; }
-  .pil { margin-left:auto; font:700 16px/1 Poppins, Arial; padding:8px 14px 10px; border-radius:9px; color:var(--navy); white-space:nowrap;
-    background:linear-gradient(#fff calc(100% - 4px), var(--c) 0); }
   .dcuerpo { flex:1; min-height:0; display:flex; flex-direction:column; gap:12px; padding:16px 24px 22px; }
-  .dpie { flex:none; display:flex; justify-content:space-between; padding:0 24px 14px; color:var(--muted); font-size:10.5px; }
 
   .logo { flex:none; width:var(--lg, 30px); height:var(--lg, 30px); border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;
     color:#fff; font:700 calc(var(--lg, 30px) * .26) Poppins, Arial; background:var(--club); }
@@ -628,7 +614,6 @@ const DOC_CSS = `
   .jt h3 { flex:none; margin:0; display:flex; justify-content:space-between; align-items:center; padding:5px 12px; background:var(--navy); color:#fff; font:700 13px/18px Poppins, Arial; border-bottom:3px solid var(--c); }
   .jt h3 span { color:var(--lime); font-size:12px; }
   .jt .cuerpo { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-evenly; padding:2px 0; }
-  .jt .eti { font-size:9.5px; padding:2px 12px 0; } .jt .eti::before { height:10px; width:3px; }
    
   .jt .cuerpo.club { display:grid; grid-template-columns:max-content max-content minmax(0,1fr) 22px minmax(0,1fr); align-content:space-evenly; align-items:baseline; column-gap:6px; padding:2px 10px; }
   .lfila.centra, .cpar.centra, .rlin.centra { align-items:center; } .cuerpo.club > .cen { align-self:center; }
@@ -643,13 +628,11 @@ const DOC_CSS = `
   .cpar .pill { height:19px; font-size:11.5px; border-radius:5px; }
   .cpar .pill.apl { font-size:8.5px; } .cpar .pill.pend { background:var(--bg); }
   .desc { padding:0 12px; font-size:10.5px; color:var(--muted); text-align:center; }
-  .desc b { color:var(--ink); }
    
 
    
   .banda { flex:none; display:flex; align-items:center; gap:16px; padding:14px 20px; --lg:62px; }
   .banda h2 { margin:0; font:700 30px/1.1 Poppins, Arial; }
-  .banda p { margin:2px 0 0; color:var(--muted); font-size:14px; }
   .lista { flex:1; display:flex; flex-direction:column; min-height:0; }
   .lfila { flex:1; display:grid; grid-template-columns:62px 118px minmax(0,1fr) 92px minmax(0,1fr); gap:12px; align-items:baseline; align-content:center; padding:0 20px;
     border-top:1px solid var(--line); font-size:17px; }
@@ -715,14 +698,13 @@ const DOCS = (() => {
     : e.e === 'Aplazado' ? el('span', 'pill apl', [cls ? 'APLAZ.' : 'APLAZADO']) : el('span', 'pill pend', ['\u00a0']);
   const gana = (e, lado) => { if (!jugado(e)) return ''; const m = marcador(e); return (lado === 'l' ? m.gl > m.gv : m.gv > m.gl) ? 'gana' : 'pierde'; };
   const nombreGrupo = g => g === 'Consolación' ? 'CONSOLACIÓN' : 'CUADRO PRINCIPAL';
-  const actualizado = () => { const d = new Date(D.actualizado); return 'Actualizado el ' + d.getDate() + ' ' + MESES[d.getMonth()].toLowerCase() + ' a las ' + D.actualizado.slice(11, 16); };
 
   
-  function hoja(titulo, detalle, pildora, color, cuerpo, apaisada, escudo, derecha) {
+  function hoja(titulo, pildora, color, cuerpo, apaisada, escudo, derecha) {
     const h = el('div', 'hoja' + (apaisada ? ' apaisada' : ''));
     h.style.setProperty('--c', color);
     h.append(el('div', 'dcab', [el('div', 'marca', [el('small', '', [D.temporada]), el('b', '', ['ASEDA'])]),
-               el('span', 'tit', [titulo, detalle ? el('span', '', [detalle]) : '']), pildora ? el('span', 'tit', [pildora, escudo || '']) : '', derecha ? el('span', 'tit der', [derecha]) : '']),
+               el('span', 'tit', [titulo]), pildora ? el('span', 'tit', [pildora, escudo || '']) : '', derecha ? el('span', 'tit der', [derecha]) : '']),
              el('div', 'dcuerpo', cuerpo));
     return h;
   }
@@ -769,7 +751,7 @@ const DOCS = (() => {
       });
       return caja;
     });
-    const h = hoja('Clasificación', '', c.nombre, c.color, [...tablas,
+    const h = hoja('Clasificación', c.nombre, c.color, [...tablas,
       el('div', 'leyenda', ['Pts: puntos · J: jugados · G: ganados · P: perdidos · Dif: diferencia'])], true);
     h.style.setProperty('--f', total > 8 ? '17px' : '20px');
     return h;
@@ -797,13 +779,14 @@ const DOCS = (() => {
     });
     
     
-    return hoja('Resultados', '', c.nombre + ' · Jornada ' + j, c.color, [caja], false, '', finde(lista[0].f));
+    return hoja('Resultados', c.nombre + ' · Jornada ' + j, c.color, [caja], false, '', finde(lista[0].f));
   }
 
   
   function descansan(c, j) {
     const lista = c.encuentros.filter(e => e.j === j), juegan = new Set(lista.flatMap(e => [e.l, e.v]));
-    const tablas = j >= 10 && c.tablas.length > 1 ? c.tablas : [{ filas: c.tablas.flatMap(t => t.filas) }];
+    
+    const tablas = lista.some(e => e.g) ? c.tablas.filter(t => lista.some(e => e.g === (t.grupo || 'Principal'))) : [{ filas: c.tablas.flatMap(t => t.filas) }];
     return tablas.flatMap(t => t.filas.map(f => f[0])).filter(n => !juegan.has(n));
   }
 
@@ -825,18 +808,20 @@ const DOCS = (() => {
       rej.append(el('div', 'caja jt', [el('h3', '', ['JORNADA ' + j, el('span', '', [finde(lista[0].f)])]), cuerpo]));
     });
     rej.style.gridTemplateRows = 'repeat(' + Math.ceil(rej.children.length / 2) + ', minmax(0,1fr))';
-  return hoja('Calendario', '', c.nombre, c.color, [rej]);
+  return hoja('Calendario', c.nombre, c.color, [rej]);
   }
 
   
   function docCalendarioEquipo(c, eq) {
     const lista = el('div', 'lista');
     let ronda2 = false;
+    const grupoEq = (c.tablas.find(t => t.filas.some(f => f[0] === eq)) || {}).grupo || 'Principal';
     [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b).forEach(j => {
-      const todos = c.encuentros.filter(e => e.j === j), e = todos.find(x => x.l === eq || x.v === eq);
-      const fila = el('div', 'lfila' + (!e ? ' descansa' : '') + (j >= 10 && !ronda2 ? ' r2' : ''));
-      if (j >= 10) ronda2 = true;
-      const g = e ? e.g : todos.some(x => x.g) ? ((c.tablas.find(t => t.filas.some(f => f[0] === eq)) || {}).grupo || 'Principal') : '';
+      const todos = c.encuentros.filter(e => e.j === j), e = todos.find(x => x.l === eq || x.v === eq), segunda = todos.some(x => x.g);
+      if (!e && segunda && !todos.some(x => x.g === grupoEq)) return;   
+      const fila = el('div', 'lfila' + (!e ? ' descansa' : '') + (segunda && !ronda2 ? ' r2' : ''));
+      if (segunda) ronda2 = true;
+      const g = e ? e.g : segunda ? grupoEq : '';
       fila.append(el('span', 'j', ['J' + j, g ? el('span', 'gr', [g === 'Consolación' ? 'CONSOL.' : 'PRINCIPAL']) : '']), el('span', 'f', [finde(todos[0].f)]));
       if (!e) fila.append(el('span', 'x', ['DESCANSA']));
       else fila.append(el('span', 'l ' + (e.l === eq ? 'propio' : 'otro'), [cabe(e.l, 1)]), pillRes(e), el('span', e.v === eq ? 'propio' : 'otro', [cabe(e.v)]));
@@ -845,7 +830,7 @@ const DOCS = (() => {
     const banda = el('div', 'banda', [logo(eq), el('h2', '', [completo(eq)])]);
     banda.style.setProperty('--club', colorClub(eq));
     const caja = el('div', 'caja ficha', [banda, lista]); caja.style.setProperty('--club', colorClub(eq));
-    return hoja('Calendario', '', c.nombre, c.color, [caja]);
+    return hoja('Calendario', c.nombre, c.color, [caja]);
   }
 
   
@@ -855,6 +840,7 @@ const DOCS = (() => {
   function docCalendarioClub(club) {
     const info = D.clubes[club], fechas = new Map();
     D.categorias.forEach(c => c.encuentros.forEach(e => {
+      if (!e.f) return;
       if (!fechas.has(e.f)) fechas.set(e.f, []);
       if (clubDe(e.l) === club || clubDe(e.v) === club) fechas.get(e.f).push([c, e]);
     }));
@@ -878,7 +864,7 @@ const DOCS = (() => {
     });
     
   rej.style.gridTemplateRows = 'repeat(' + Math.ceil(rej.children.length / 2) + ', minmax(0,1fr))';
-  return hoja('Calendario', '', info.nombre, info.color, [rej], false, logo(Object.keys(D.equipos).find(n => clubDe(n) === club) || club));
+  return hoja('Calendario', info.nombre, info.color, [rej], false, logo(Object.keys(D.equipos).find(n => clubDe(n) === club) || club));
   }
 
   
@@ -889,7 +875,7 @@ const DOCS = (() => {
     const caja = el('div', 'caja ficha', [banda,
       el('div', 'capi sinfranja', [el('span', 'eti', ['CAPITÁN']), el('b', '', [p.capitan]), p.correo ? el('a', '', [p.correo]) : '']), jug]);
     caja.style.setProperty('--club', colorClub(eq));
-    return hoja('Listado de jugadores', '', '', c.color, [caja]);   
+    return hoja('Listado de jugadores', '', c.color, [caja]);   
   }
 
   return { docClasificacion, docResultados, docCalendario, docCalendarioEquipo, docCalendarioClub, docListado, encoger, completo };
@@ -1040,7 +1026,7 @@ function parCalendario(e) {
 }
 function calendario(c) {
   const js = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b);
-  const hoy = new Date().toISOString().slice(0, 10);
+  const d = new Date(), hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const prox = (c.encuentros.filter(e => e.f >= hoy).sort((a, b) => a.f < b.f ? -1 : 1)[0] || {}).j;
   const caja = el('div', 'cal');
   js.forEach(j => {
@@ -1063,7 +1049,7 @@ function pintar() {
   $('cuerpo').replaceChildren(...(c.encuentros.length || pestana === 'clasificacion' ? f(c) : [el('div', 'aviso', ['Sin datos.'])]));
   const act = new Date(D.actualizado);
   const pie = [];
-  if (pestana === 'clasificacion') pie.push('Toca la clasificación para ver sets y juegos',
+  if (pestana === 'clasificacion') pie.push('Toca un equipo para ver su listado. Toca en la tabla para ver más detalles.',
     'Pts: puntos · J: jugados · G: ganados · P: perdidos · Dif: diferencia');
   pie.push('Actualizado el ' + act.getDate() + ' ' + MESES[act.getMonth()].toLowerCase() + ' a las ' + D.actualizado.slice(11, 16));
   $('pie').replaceChildren(...pie.flatMap((t, i) => i ? [el('br'), t] : [t]));
