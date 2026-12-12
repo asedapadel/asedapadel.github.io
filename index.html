@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ASEDA 2026/2027</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg&#43;xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 120 120%27%3E%3Cpath fill=%27%230E1A2B%27 fill-rule=%27evenodd%27 d=%27M0 120L0 0L36 0L100 120ZM30 120L30 94L64 94L78 120ZM30 36L30 72L52.4 72Z%27/%3E%3Cpath fill=%27%232F80ED%27 d=%27M46 0L55 0L119 120L110 120Z%27/%3E%3C/svg%3E">
@@ -12,6 +12,8 @@
   :root { --navy:#0E1A2B; --box:#18283F; --ink:#1B2433; --muted:#6B7686; --line:#E3E8EF; --bg:#F3F5F8; --lime:#C8F25A; --cat:#C8F25A; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html { touch-action:manipulation; }
+   
+  body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   body { margin:0; background:var(--bg); color:var(--ink); font:500 13px/1.3 Poppins, Arial, sans-serif; }
   button { font:inherit; color:inherit; cursor:pointer; }
   [hidden] { display:none !important; }
@@ -44,14 +46,14 @@
   #categorias button.activo { background:#fff; color:var(--navy); border-radius:8px; box-shadow:inset 0 -3px 0 var(--c); }
 
    
-  #pestanas { position:fixed; left:0; right:0; bottom:0; z-index:5; height:62px; border-top:1px solid var(--line); border-bottom:0; background:#fff; padding-bottom:env(safe-area-inset-bottom); }
+  #pestanas { position:fixed; left:0; right:0; bottom:0; z-index:5; border-top:1px solid var(--line); border-bottom:0; background:#fff; padding-bottom:env(safe-area-inset-bottom, 0px); }
+  body { padding-bottom:var(--barra, calc(76px + env(safe-area-inset-bottom, 0px))); }
   #pestanas button { flex-direction:column; gap:3px; height:62px; border:0; background:#fff; color:var(--muted); font-size:10.5px; }
   #pestanas button svg { width:22px; height:22px; }
   #pestanas button.activo { color:var(--navy); background:#fff; }
   #pestanas button.activo svg { color:var(--navy); }
   #pestanas button.activo::before { content:''; position:absolute; top:0; width:34px; height:3px; border-radius:0 0 3px 3px; background:var(--cat); }
   #pestanas button { position:relative; }
-  footer { padding-bottom:80px; }
 
   main { padding:10px 10px 4px; max-width:620px; margin:0 auto; }
   footer { max-width:620px; margin:0 auto; padding:6px 12px 18px; color:var(--muted); font-size:10px; line-height:1.5; }
@@ -347,6 +349,8 @@ function ajustar() {
   });
 }
 addEventListener('resize', () => requestAnimationFrame(ajustar));
+
+new ResizeObserver(() => document.body.style.setProperty('--barra', $('pestanas').offsetHeight + 14 + 'px')).observe($('pestanas'));
 
 fetch('datos.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   D = d;
