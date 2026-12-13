@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ASEDA">
 <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
-<link rel="icon" href="data:image/svg&#43;xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 120 120%27%3E%3Cpath fill=%27%230E1A2B%27 fill-rule=%27evenodd%27 d=%27M0 120L0 0L36 0L100 120ZM30 120L30 94L64 94L78 120ZM30 36L30 72L52.4 72Z%27/%3E%3Cpath fill=%27%232F80ED%27 d=%27M46 0L55 0L119 120L110 120Z%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg&#43;xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 120 120%27%3E%3Cpath fill=%27%230E1A2B%27 fill-rule=%27evenodd%27 d=%27M120 120L120 0L84 0L20 120ZM90 120L90 94L56 94L42 120ZM90 36L90 72L67.6 72Z%27/%3E%3Cpath fill=%27%23C8F25A%27 d=%27M74 0L65 0L1 120L10 120Z%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <style>
@@ -233,6 +233,11 @@
   .jor.prox { border-color:var(--c); box-shadow:0 0 0 1px var(--c); }
   .jor h3 { margin:0; display:flex; justify-content:space-between; align-items:center; padding:4px 10px; background:var(--navy); color:#fff; font:700 13px/20px Poppins, Arial; }
   .jor h3 span { color:var(--lime); font-size:12px; }
+   
+  .jor.recu { background:#F9E8C5; border-color:#EBCF8F; }
+  .jor.recu h3 { background:transparent; color:#8A5B00; gap:10px; line-height:1.3; padding:8px 10px; }
+  .jor.recu h3 span { color:#8A5B00; white-space:nowrap; }
+  .recuaviso { margin:4px 10px 8px; padding:6px 10px; border-radius:7px; background:#F9E8C5; color:#8A5B00; font:700 11px Poppins, Arial; text-align:center; }
   .jor .grupo { padding:5px 10px 0; }
   .par { display:grid; grid-template-columns:1fr 46px 1fr; gap:7px; align-items:center; padding:5px 10px; border-top:1px solid var(--line); font-size:12px; }
   .par .gana { font-weight:700; } .par .pierde { color:var(--muted); }
@@ -294,6 +299,13 @@ function logo(corto) {
   return d;
 }
 const colorClub = corto => (D.clubes[clubDe(corto)] || {}).color || '#8C9BB0';
+
+const recuperaciones = () => D.recuperaciones || [];
+const recuDe = cats => recuperaciones().filter(r => r.todas || r.cats.some(x => cats.includes(x)));
+const unirY = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l.join('');
+
+
+const textoRecu = (r, cats) => 'Jornada de recuperación' + (cats && !r.todas ? ' · ' + unirY(r.cats.filter(x => cats.includes(x))) : '');
 const num = (v, dif) => dif ? (v > 0 ? '+' + v : String(v).replace('-', '−')) : String(v);
 
 
@@ -356,7 +368,7 @@ function clasificacion(c, modo) {
     if (modo === 'res') {   
       const b = el('button', 'expandir', [], { type: 'button', onclick: abrirCompleta });
       b.setAttribute('aria-label', 'Ver la clasificación completa');
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
       titulo.append(b);
     }
     cab.append(titulo, el('span', 'p', ['PTS']));
@@ -647,6 +659,13 @@ const DOC_CSS = `
   .cpar .pill.apl { font-size:8.5px; } .cpar .pill.pend { background:var(--bg); }
   .desc { padding:0 12px; font-size:10.5px; color:var(--muted); text-align:center; }
    
+   
+  .jt.recu { align-self:start; background:#F9E8C5; border-color:#EBCF8F; }
+  .jt.recu h3 { gap:10px; padding:7px 12px; background:transparent; color:#8A5B00; border-bottom:0; }
+  .jt.recu h3 span { color:#8A5B00; font-size:12px; white-space:nowrap; }
+  .recuaviso { margin:0 12px; padding:3px 8px; border-radius:6px; background:#F9E8C5; color:#8A5B00; font:700 10.5px/1.3 Poppins, Arial; text-align:center; }
+  .recufranja { flex:none; padding:4px 10px; background:#F9E8C5; border-top:1px solid #EBCF8F; color:#8A5B00; font:700 10.5px/1.3 Poppins, Arial; text-align:center; }
+   
 
    
   .banda { flex:none; display:flex; align-items:center; gap:16px; padding:14px 20px; --lg:62px; }
@@ -658,6 +677,9 @@ const DOC_CSS = `
   .lfila .j { font-weight:700; } .lfila .f { color:var(--muted); font-size:14px; } .lfila .l { text-align:right; }
   .lfila .propio { font-weight:700; } .lfila .otro { color:var(--ink); }
   .lfila .pill { height:34px; font-size:19px; } .lfila .pill.apl { font-size:12px; } .lfila .pill.pend { background:var(--bg); }
+  .lfila.recu { background:#F9E8C5; color:#8A5B00; border-top-color:#EBCF8F; }
+  .lfila.recu .f { color:#8A5B00; }
+  .lfila.recu .x { grid-column:3 / 6; text-align:center; font-weight:700; font-size:15px; }
   .lfila.descansa .x { grid-column:3 / 6; text-align:center; color:var(--muted); font-weight:700; letter-spacing:.08em; font-size:14px; }
   .lfila.r2 { border-top:3px solid var(--line); }
   .lfila .gr { display:block; font:700 10px Poppins, Arial; letter-spacing:.06em; color:var(--muted); }
@@ -811,7 +833,12 @@ const DOCS = (() => {
   
   function docCalendario(c) {
     const rej = el('div', 'rej');
-    [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b).forEach(j => {
+    
+    const recus = recuDe([c.nombre]);
+    const items = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b).map(j => ({ j, f: c.encuentros.find(e => e.j === j).f }));
+    recus.filter(r => !items.some(x => x.f === r.f)).forEach(r => items.push({ r, f: r.f }));
+    items.sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0).forEach(({ j, r, f }) => {
+      if (r) return rej.append(tarjetaRecu(r, f));
       const lista = c.encuentros.filter(e => e.j === j), cuerpo = el('div', 'cuerpo');
       
       const colorG = g => (c.tablas.find(x => x.grupo === g) || c).color;
@@ -823,6 +850,8 @@ const DOCS = (() => {
       });
       const d = descansan(c, j);
       if (d.length) cuerpo.append(el('div', 'desc', [(d.length > 1 ? 'Descansan: ' : 'Descansa: ') + d.join(' · ')]));
+      const rj = recus.find(x => x.f === f);
+      if (rj) cuerpo.append(el('div', 'recuaviso', [textoRecu(rj)]));
       rej.append(el('div', 'caja jt', [el('h3', '', ['JORNADA ' + j, el('span', '', [finde(lista[0].f)])]), cuerpo]));
     });
     rej.style.gridTemplateRows = 'repeat(' + Math.ceil(rej.children.length / 2) + ', minmax(0,1fr))';
@@ -830,11 +859,18 @@ const DOCS = (() => {
   }
 
   
+  const tarjetaRecu = (r, f, cats) => el('div', 'caja jt recu', [el('h3', '', [textoRecu(r, cats), el('span', '', [finde(f)])])]);
+
+  
   function docCalendarioEquipo(c, eq) {
     const lista = el('div', 'lista');
     let ronda2 = false;
     const grupoEq = (c.tablas.find(t => t.filas.some(f => f[0] === eq)) || {}).grupo || 'Principal';
-    [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b).forEach(j => {
+    
+    const items = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b).map(j => ({ j, f: c.encuentros.find(e => e.j === j).f }));
+    recuDe([c.nombre]).forEach(r => items.push({ r, f: r.f }));
+    items.sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : a.r ? 1 : -1).forEach(({ j, r, f }) => {
+      if (r) return lista.append(el('div', 'lfila recu', [el('span'), el('span', 'f', [finde(f)]), el('span', 'x', [textoRecu(r)])]));
       const todos = c.encuentros.filter(e => e.j === j), e = todos.find(x => x.l === eq || x.v === eq), segunda = todos.some(x => x.g);
       if (!e && segunda && !todos.some(x => x.g === grupoEq)) return;   
       const fila = el('div', 'lfila' + (!e ? ' descansa' : '') + (segunda && !ronda2 ? ' r2' : ''));
@@ -862,6 +898,10 @@ const DOCS = (() => {
       if (!fechas.has(e.f)) fechas.set(e.f, []);
       if (clubDe(e.l) === club || clubDe(e.v) === club) fechas.get(e.f).push([c, e]);
     }));
+    
+    const catsClub = D.categorias.filter(c => c.tablas.some(t => t.filas.some(f => clubDe(f[0]) === club))).map(c => c.nombre);
+    const recus = recuDe(catsClub);
+    recus.forEach(r => { if (!fechas.has(r.f)) fechas.set(r.f, []); });
     const etiqueta = (j, c, g) => { const t = el('span', 'tg', [etiquetaCat(c, g)]); t.style.setProperty('--cc', colorCat(c, g)); t.style.setProperty('--cc22', mezcla(colorCat(c, g), .22)); return [el('b', 'jj', ['J' + j]), t]; };
     const rej = el('div', 'rej');
     [...fechas.keys()].sort().forEach(f => {
@@ -877,8 +917,11 @@ const DOCS = (() => {
           const g = c.encuentros.some(e => e.j === j && e.g) ? ((c.tablas.find(t => t.filas.some(x => x[0] === n)) || {}).grupo || 'Principal') : '';
           fila([...etiqueta(j, c, g), el('span', 'dsc', [n + ' descansa'])]);
         }); });
+      const rf = recus.find(x => x.f === f);
+      if (rf && !cuerpo.children.length) return rej.append(tarjetaRecu(rf, f, catsClub));   
       if (!cuerpo.children.length) cuerpo.append(el('div', 'desc', ['Sin encuentros']));
-      rej.append(el('div', 'caja jt', [el('h3', '', [el('span', 'fe', [finde(f)])]), cuerpo]));
+      
+      rej.append(el('div', 'caja jt', [el('h3', '', [el('span', 'fe', [finde(f)])]), cuerpo, rf ? el('div', 'recufranja', [textoRecu(rf, catsClub)]) : '']));
     });
     
   rej.style.gridTemplateRows = 'repeat(' + Math.ceil(rej.children.length / 2) + ', minmax(0,1fr))';
@@ -1047,12 +1090,19 @@ function calendario(c) {
   const d = new Date(), hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const prox = (c.encuentros.filter(e => e.f >= hoy).sort((a, b) => a.f < b.f ? -1 : 1)[0] || {}).j;
   const caja = el('div', 'cal');
-  js.forEach(j => {
+  
+  const recus = recuDe([c.nombre]);
+  const items = js.map(j => ({ j, f: c.encuentros.find(e => e.j === j).f }));
+  recus.filter(r => !items.some(x => x.f === r.f)).forEach(r => items.push({ r, f: r.f }));
+  items.sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0).forEach(({ j, r, f }) => {
+    if (r) return caja.append(el('div', 'jor recu', [el('h3', '', [textoRecu(r), el('span', '', [finde(f)])])]));
     const lista = c.encuentros.filter(e => e.j === j);
     const tarjeta = el('div', 'jor' + (j === prox ? ' prox' : ''), [el('h3', '', ['Jornada ' + j, el('span', '', [finde(lista[0].f)])])]);
     tarjeta.dataset.ancla = 'j-' + j;
     tarjeta.style.setProperty('--c', c.color);
     tarjeta.append(...porGrupos(lista, parCalendario, c));
+    const rj = recus.find(x => x.f === f);
+    if (rj) tarjeta.append(el('div', 'recuaviso', [textoRecu(rj)]));
     caja.append(tarjeta);
   });
   return [caja];
