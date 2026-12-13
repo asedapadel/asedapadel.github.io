@@ -660,7 +660,8 @@ const DOC_CSS = `
   .desc { padding:0 12px; font-size:10.5px; color:var(--muted); text-align:center; }
    
    
-  .jt.recu { align-self:start; background:#F9E8C5; border-color:#EBCF8F; }
+  .jt.recu { align-self:start; background:#F9E8C5; border-color:#EBCF8F; }    
+  .recus { flex:none; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .jt.recu h3 { gap:10px; padding:7px 12px; background:transparent; color:#8A5B00; border-bottom:0; }
   .jt.recu h3 span { color:#8A5B00; font-size:12px; white-space:nowrap; }
   .recuaviso { margin:0 12px; padding:3px 8px; border-radius:6px; background:#F9E8C5; color:#8A5B00; font:700 10.5px/1.3 Poppins, Arial; text-align:center; }
@@ -832,13 +833,13 @@ const DOCS = (() => {
 
   
   function docCalendario(c) {
-    const rej = el('div', 'rej');
+    const tarjetas = [], solas = [];
     
     const recus = recuDe([c.nombre]);
     const items = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b).map(j => ({ j, f: c.encuentros.find(e => e.j === j).f }));
     recus.filter(r => !items.some(x => x.f === r.f)).forEach(r => items.push({ r, f: r.f }));
     items.sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0).forEach(({ j, r, f }) => {
-      if (r) return rej.append(tarjetaRecu(r, f));
+      if (r) return solas.push({ r, f });
       const lista = c.encuentros.filter(e => e.j === j), cuerpo = el('div', 'cuerpo');
       
       const colorG = g => (c.tablas.find(x => x.grupo === g) || c).color;
@@ -852,14 +853,22 @@ const DOCS = (() => {
       if (d.length) cuerpo.append(el('div', 'desc', [(d.length > 1 ? 'Descansan: ' : 'Descansa: ') + d.join(' · ')]));
       const rj = recus.find(x => x.f === f);
       if (rj) cuerpo.append(el('div', 'recuaviso', [textoRecu(rj)]));
-      rej.append(el('div', 'caja jt', [el('h3', '', ['JORNADA ' + j, el('span', '', [finde(lista[0].f)])]), cuerpo]));
+      tarjetas.push({ f, nodo: el('div', 'caja jt', [el('h3', '', ['JORNADA ' + j, el('span', '', [finde(lista[0].f)])]), cuerpo]) });
     });
-    rej.style.gridTemplateRows = 'repeat(' + Math.ceil(rej.children.length / 2) + ', minmax(0,1fr))';
-  return hoja('Calendario', c.nombre, c.color, [rej]);
+    return hoja('Calendario', c.nombre, c.color, repartir(tarjetas, solas));
   }
 
   
+
   const tarjetaRecu = (r, f, cats) => el('div', 'caja jt recu', [el('h3', '', [textoRecu(r, cats), el('span', '', [finde(f)])])]);
+  function repartir(tarjetas, solas, cats) {
+    const filas = Math.max(1, Math.ceil(tarjetas.length / 2)), caben = tarjetas.length + solas.length <= filas * 2;
+    const todas = caben ? tarjetas.concat(solas.map(x => ({ f: x.f, nodo: tarjetaRecu(x.r, x.f, cats) })))
+                               .sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0) : tarjetas;
+    const rej = el('div', 'rej', todas.map(x => x.nodo));
+    rej.style.gridTemplateRows = 'repeat(' + filas + ', minmax(0,1fr))';
+    return [rej, !caben && solas.length ? el('div', 'recus', solas.map(x => tarjetaRecu(x.r, x.f, cats))) : ''];
+  }
 
   
   function docCalendarioEquipo(c, eq) {
@@ -903,7 +912,7 @@ const DOCS = (() => {
     const recus = recuDe(catsClub);
     recus.forEach(r => { if (!fechas.has(r.f)) fechas.set(r.f, []); });
     const etiqueta = (j, c, g) => { const t = el('span', 'tg', [etiquetaCat(c, g)]); t.style.setProperty('--cc', colorCat(c, g)); t.style.setProperty('--cc22', mezcla(colorCat(c, g), .22)); return [el('b', 'jj', ['J' + j]), t]; };
-    const rej = el('div', 'rej');
+    const tarjetas = [], solas = [];
     [...fechas.keys()].sort().forEach(f => {
       const cuerpo = el('div', 'cuerpo club');
       let nf = 0; const fila = items => { nf++; items.forEach(x => { x.dataset.fila = nf; cuerpo.append(x); }); };
@@ -918,14 +927,12 @@ const DOCS = (() => {
           fila([...etiqueta(j, c, g), el('span', 'dsc', [n + ' descansa'])]);
         }); });
       const rf = recus.find(x => x.f === f);
-      if (rf && !cuerpo.children.length) return rej.append(tarjetaRecu(rf, f, catsClub));   
+      if (rf && !cuerpo.children.length) return solas.push({ r: rf, f });   
       if (!cuerpo.children.length) cuerpo.append(el('div', 'desc', ['Sin encuentros']));
       
-      rej.append(el('div', 'caja jt', [el('h3', '', [el('span', 'fe', [finde(f)])]), cuerpo, rf ? el('div', 'recufranja', [textoRecu(rf, catsClub)]) : '']));
+      tarjetas.push({ f, nodo: el('div', 'caja jt', [el('h3', '', [el('span', 'fe', [finde(f)])]), cuerpo, rf ? el('div', 'recufranja', [textoRecu(rf, catsClub)]) : '']) });
     });
-    
-  rej.style.gridTemplateRows = 'repeat(' + Math.ceil(rej.children.length / 2) + ', minmax(0,1fr))';
-  return hoja('Calendario', info.nombre, info.color, [rej], false, logo(Object.keys(D.equipos).find(n => clubDe(n) === club) || club));
+    return hoja('Calendario', info.nombre, info.color, repartir(tarjetas, solas, catsClub), false, logo(Object.keys(D.equipos).find(n => clubDe(n) === club) || club));
   }
 
   
@@ -1087,8 +1094,10 @@ function parCalendario(e) {
 }
 function calendario(c) {
   const js = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b);
-  const d = new Date(), hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const prox = (c.encuentros.filter(e => e.f >= hoy).sort((a, b) => a.f < b.f ? -1 : 1)[0] || {}).j;
+  
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  const ayer = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const prox = (c.encuentros.filter(e => e.f >= ayer).sort((a, b) => a.f < b.f ? -1 : 1)[0] || {}).j;
   const caja = el('div', 'cal');
   
   const recus = recuDe([c.nombre]);
