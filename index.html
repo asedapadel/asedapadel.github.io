@@ -1175,6 +1175,9 @@ function ajustar() {
 }
 addEventListener('resize', () => requestAnimationFrame(() => { ajustar(); bloquearSiCabe(); }));
 
+if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => { ajustar(); bloquearSiCabe(); }));
+addEventListener('load', e => { if (e.target.tagName === 'IMG') requestAnimationFrame(bloquearSiCabe); }, true);
+
 
 (() => {
   let ultima = scrollY;
@@ -1229,7 +1232,7 @@ addEventListener('resize', () => requestAnimationFrame(() => { ajustar(); bloque
   ind.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" ' +
     'stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.5H15"/></svg>';
   document.body.append(ind);
-  const UMBRAL = 70, MAX = 110;
+  const UMBRAL = 60, MAX = 100;
   let ini = null, tiron = 0;
   const pinta = d => {
     ind.style.transform = 'translateY(' + (d * .9 - 44) + 'px) rotate(' + d * 4 + 'deg)';
@@ -1247,9 +1250,11 @@ addEventListener('resize', () => requestAnimationFrame(() => { ajustar(); bloque
   document.addEventListener('touchmove', e => {
     if (!ini) return;
     const dx = e.touches[0].clientX - ini.x, dy = e.touches[0].clientY - ini.y;
+    
+    
     if (!ini.dir) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      ini.dir = dy > 0 && dy > Math.abs(dx) ? 'abajo' : 'otra';   
+      ini.dir = dy > 0 && dy >= Math.abs(dx) ? 'abajo' : 'otra';   
     }
     if (ini.dir !== 'abajo') return;
     if (dy <= 0 || !arriba(ini.p)) { ini = null; recoge(); return; }   
@@ -1267,7 +1272,7 @@ addEventListener('resize', () => requestAnimationFrame(() => { ajustar(); bloque
     setTimeout(() => location.reload(), 250);
   };
   document.addEventListener('touchend', suelta);
-  document.addEventListener('touchcancel', () => { if (ini) { ini = null; recoge(); } });
+  document.addEventListener('touchcancel', suelta);
 })();
 
 new ResizeObserver(() => document.body.style.setProperty('--barra', $('pestanas').offsetHeight + 14 + 'px')).observe($('pestanas'));
