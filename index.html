@@ -258,6 +258,7 @@
   .mini.apl { background:#F9E8C5; color:#8A5B00; font-size:8px; letter-spacing:.03em; }
   .jor .grupo + .par, .jor h3 + .par { border-top:0; }
   .par > span { min-width:0; } .par .l { text-align:right; }
+  .par .dsc { grid-column:1 / -1; text-align:center; color:var(--muted); font-weight:700; letter-spacing:.03em; }
   .aviso { padding:30px 10px; text-align:center; color:var(--muted); }
 </style>
 </head>
@@ -667,6 +668,8 @@ const DOC_CSS = `
   .tg { white-space:nowrap; font:700 8.5px/17px Poppins, Arial; letter-spacing:.04em; border-radius:4px; text-align:center; color:var(--navy); background:var(--cc22); border-left:3px solid var(--cc); }
   .cpar { display:grid; grid-template-columns:minmax(0,1fr) 50px minmax(0,1fr); gap:8px; align-items:baseline; padding:0 12px; font-size:12px; }
   .cpar .l { text-align:right; } .cpar .gana { font-weight:700; } .cpar .pierde { color:var(--muted); }
+  .jt .cuerpo.denso { padding:1px 0; } .cuerpo.denso .cpar { font-size:11px; line-height:15px; } .cuerpo.denso .cpar .pill { height:15px; font-size:10.5px; } .cuerpo.denso .tg { font-size:8px; line-height:14px; }
+  .cpar .dsc { grid-column:1 / -1; text-align:center; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.03em; } .cpar.gr .dsc { grid-column:2 / -1; }
   .cpar .pill { height:19px; font-size:11.5px; border-radius:5px; }
   .cpar .pill.apl { font-size:8.5px; } .cpar .pill.pend { background:var(--bg); }
   .desc { padding:0 12px; font-size:10.5px; color:var(--muted); text-align:center; }
@@ -709,6 +712,15 @@ const DOC_CSS = `
   .jug i { font-style:normal; color:var(--muted); font-size:13px; }
   .jug .vacio { color:#C4CBD5; }
 `;
+
+
+
+function descansanGrupo(c, j) {
+  const lista = c.encuentros.filter(e => e.j === j), juegan = new Set(lista.flatMap(e => [e.l, e.v]));
+  const tablas = lista.some(e => e.g) ? c.tablas.filter(t => lista.some(e => e.g === (t.grupo || 'Principal'))).map(t => ({ g: t.grupo || 'Principal', filas: t.filas }))
+                                      : [{ g: '', filas: c.tablas.flatMap(t => t.filas) }];
+  return tablas.flatMap(t => t.filas.map(f => ({ n: f[0], g: t.g }))).filter(x => !juegan.has(x.n));
+}
 
 const DOCS = (() => {
   const MESES = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
@@ -835,13 +847,7 @@ const DOCS = (() => {
     return hoja('Resultados', c.nombre + ' · Jornada ' + j, c.color, [caja], false, '', finde(lista[0].f));
   }
 
-  
-  function descansan(c, j) {
-    const lista = c.encuentros.filter(e => e.j === j), juegan = new Set(lista.flatMap(e => [e.l, e.v]));
-    
-    const tablas = lista.some(e => e.g) ? c.tablas.filter(t => lista.some(e => e.g === (t.grupo || 'Principal'))) : [{ filas: c.tablas.flatMap(t => t.filas) }];
-    return tablas.flatMap(t => t.filas.map(f => f[0])).filter(n => !juegan.has(n));
-  }
+  const descansan = (c, j) => descansanGrupo(c, j).map(x => x.n);
 
   
   function docCalendario(c) {
@@ -855,14 +861,18 @@ const DOCS = (() => {
       const lista = c.encuentros.filter(e => e.j === j), cuerpo = el('div', 'cuerpo');
       
       const colorG = g => (c.tablas.find(x => x.grupo === g) || c).color;
-      lista.forEach(e => {
-        const fila = el('div', 'cpar' + (e.g ? ' gr' : ''), [e.g ? el('span', 'tg', [e.g === 'Consolación' ? 'CONSOL.' : 'PRINCIPAL']) : '',
-          el('span', 'l ' + gana(e, 'l'), [corto(e.l, 1)]), pillRes(e, 1), el('span', gana(e, 'v'), [corto(e.v)])]);
-        if (e.g) { fila.firstChild.style.setProperty('--cc', colorG(e.g)); fila.firstChild.style.setProperty('--cc22', mezcla(colorG(e.g), .22)); }
-        cuerpo.append(fila);
+      const fila = (g, items) => {
+        const f = el('div', 'cpar' + (g ? ' gr' : ''), [g ? el('span', 'tg', [g === 'Consolación' ? 'CONSOL.' : 'PRINCIPAL']) : '', ...items]);
+        if (g) { f.firstChild.style.setProperty('--cc', colorG(g)); f.firstChild.style.setProperty('--cc22', mezcla(colorG(g), .22)); }
+        cuerpo.append(f);
+      };
+      
+      const desc = descansanGrupo(c, j);
+      [...new Set(lista.map(e => e.g))].forEach(g => {
+        lista.filter(e => e.g === g).forEach(e => fila(e.g, [el('span', 'l ' + gana(e, 'l'), [corto(e.l, 1)]), pillRes(e, 1), el('span', gana(e, 'v'), [corto(e.v)])]));
+        desc.filter(x => x.g === (g || '')).forEach(x => fila(x.g, [el('span', 'dsc', [x.n + ' descansa'])]));
       });
-      const d = descansan(c, j);
-      if (d.length) cuerpo.append(el('div', 'desc', [(d.length > 1 ? 'Descansan: ' : 'Descansa: ') + d.join(' · ')]));
+      if (cuerpo.children.length > 5) cuerpo.classList.add('denso');   
       const rj = recus.find(x => x.f === f);
       if (rj) cuerpo.append(el('div', 'recuaviso', [textoRecu(rj)]));
       tarjetas.push({ f, nodo: el('div', 'caja jt', [el('h3', '', ['JORNADA ' + j, el('span', '', [finde(lista[0].f)])]), cuerpo]) });
@@ -1072,12 +1082,13 @@ function encuentro(e) {
   return caja;
 }
 
-function porGrupos(lista, pintarUno, c) {
+function porGrupos(lista, pintarUno, c, alFinal) {
   const out = [], grupos = [...new Set(lista.map(e => e.g))];
   grupos.forEach(g => {
     if (g) { const t = el('div', 'grupo', [g === 'Consolación' ? 'CONSOLACIÓN' : 'PRINCIPAL']);
       t.style.setProperty('--c', (c.tablas.find(x => x.grupo === g) || c).color); out.push(t); }
     lista.filter(e => e.g === g).forEach(e => { const x = pintarUno(e); x.dataset.ancla = 'e-' + out.length; out.push(x); });
+    if (alFinal) out.push(...alFinal(g));   
   });
   return out;
 }
@@ -1121,7 +1132,9 @@ function calendario(c) {
     const tarjeta = el('div', 'jor' + (j === prox ? ' prox' : ''), [el('h3', '', ['Jornada ' + j, el('span', '', [finde(lista[0].f)])])]);
     tarjeta.dataset.ancla = 'j-' + j;
     tarjeta.style.setProperty('--c', c.color);
-    tarjeta.append(...porGrupos(lista, parCalendario, c));
+    
+    tarjeta.append(...porGrupos(lista, parCalendario, c, g => descansanGrupo(c, j).filter(x => x.g === (g || ''))
+      .map(x => el('div', 'par', [el('span', 'dsc', [x.n + ' descansa'])]))));
     const rj = recus.find(x => x.f === f);
     if (rj) tarjeta.append(el('div', 'recuaviso', [textoRecu(rj)]));
     caja.append(tarjeta);
