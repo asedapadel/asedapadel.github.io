@@ -92,7 +92,8 @@
    
   .fila.res { grid-template-columns:18px 26px minmax(0,1fr) 36px repeat(3,24px) 12px 26px 26px; }    
    
-  .fila.com { grid-template-columns:22px 30px minmax(0,1fr) 40px repeat(3,26px) repeat(3,28px) repeat(3,28px) 34px 34px 40px; }
+  .fila.com { grid-template-columns:22px 30px var(--nom, minmax(0,1fr)) 40px repeat(3, minmax(26px,2fr)) minmax(8px,1fr) repeat(3, minmax(26px,2fr)) minmax(8px,1fr)
+    repeat(3, minmax(26px,2fr)) minmax(8px,1fr) repeat(3, minmax(34px,2.5fr)); }
   .cab { background:var(--navy); color:#fff; border:1px solid var(--navy); border-radius:8px; height:34px; margin-bottom:4px; font:700 8px Poppins, Arial; }
   .cab .g { color:var(--lime); font-size:7px; white-space:nowrap; grid-row:1; align-self:end; padding-bottom:1px;
     border-bottom:1px solid #34486A; margin:0 2px; }
@@ -158,13 +159,14 @@
   .ficha h3 { margin:0 0 6px; font:700 10px Poppins, Arial; letter-spacing:.08em; color:var(--muted); }
   .ficha .accion2 { border-radius:0; height:44px; }
   .pcab h2 .pildora { margin:0 0 0 auto; flex:none; }
-  .nomeq > span { white-space:nowrap; }    
+  .nomeq > span:last-child { white-space:nowrap; }    
   .capitan b { display:block; font:700 15px Poppins, Arial; }
   .capitan a { color:var(--navy); font-size:13px; -webkit-user-select:text; user-select:text; }
   .jugadores { display:grid; grid-template-columns:1fr 1fr; column-gap:12px; }
   .jugadores div { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:center; padding:5px 0; border-top:1px solid var(--line); font-size:11px; }
   .jugadores div:nth-child(-n+2) { border-top:0; }
   .jugadores i { font-style:normal; color:var(--muted); font-size:10px; }
+  .jugadores .vacio i { color:#C4CBD5; }
   .accion2 { display:block; width:100%; height:40px; border:0; border-radius:8px; background:var(--navy); color:var(--lime); font:700 13px Poppins, Arial; }
   .generando { position:fixed; inset:0; z-index:40; background:rgba(14,26,43,.55); display:flex; align-items:center; justify-content:center; }
   .generando span { background:#fff; color:var(--navy); font:700 13px Poppins, Arial; padding:14px 20px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.25); }
@@ -190,7 +192,7 @@
   #completa .hoja { position:absolute; left:50%; top:50%; width:760px; transform-origin:center; }
   #completa .cabhoja { display:flex; align-items:center; gap:10px; background:var(--navy); color:#fff; border-radius:10px;
     padding:6px 14px; margin-bottom:6px; border-bottom:3px solid var(--cat); font:700 15px Poppins, Arial; }
-  #completa .cabhoja span { color:var(--lime); font-size:10px; letter-spacing:.08em; border-left:2px solid var(--cat); padding-left:10px; }
+  #completa .cabhoja span { color:#fff; font-size:11px; letter-spacing:.06em; border-left:1px solid #34486A; padding-left:10px; }    
   #completa .tabla { margin-bottom:6px; cursor:inherit; } #completa .tabla > div { min-width:0; }
   #completa .eq { height:29px; margin-bottom:2px; } #completa .eq .pj { font-size:12px; }
   #completa .pts { font-size:13px; line-height:22px; }
@@ -255,6 +257,7 @@
   .par .gana { font-weight:700; } .par .pierde { color:var(--muted); }
   .mini { height:18px; border-radius:5px; background:var(--bg); display:flex; align-items:center; justify-content:center; font:700 11px Poppins, Arial; white-space:nowrap; }
   .mini.jug { background:var(--navy); color:var(--lime); }
+  .mini.pend { color:var(--muted); }    
   .mini.apl { background:#F9E8C5; color:#8A5B00; font-size:8px; letter-spacing:.03em; }
   .jor .grupo + .par, .jor h3 + .par { border-top:0; }
   .par > span { min-width:0; } .par .l { text-align:right; }
@@ -319,6 +322,35 @@ const unirY = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length
 
 
 const textoRecu = (r, cats) => 'Jornada de recuperación' + (cats && !r.todas ? ' · ' + unirY(r.cats.filter(x => cats.includes(x))) : '');
+
+const enJuego = e => e.e !== 'Jugado' && e.e !== 'W.O.' && e.e !== 'Aplazado' && !!e.f && new Date(e.f + 'T09:00') <= new Date();
+
+
+let largos = false;
+const nw = n => largos ? DOCS.completo(n) : n;
+const MIN_LARGO = 11;
+function cabenLargos() {
+  const cortos = Object.keys(D.equipos || {}), largosN = new Set(cortos.map(n => DOCS.completo(n)).filter((x, i) => x !== cortos[i]));
+  return [...document.querySelectorAll('#cuerpo .ajusta')].filter(e => largosN.has(e.textContent.trim())).every(e => {
+    if (e.classList.contains('dos')) return false;
+    const m = (e.querySelector(':scope > .txt') || e).style.transform.match(/scale\(([\d.]+)\)/);
+    return !m || parseFloat(getComputedStyle(e).fontSize) * m[1] >= MIN_LARGO;
+  });
+}
+
+let decisiones = {};
+function decidirLargos(f) {
+  const k = pestana + '|' + innerWidth;
+  if (k in decisiones) return decisiones[k];
+  largos = true;
+  let si = true;
+  for (const c of D.categorias) {
+    if (!c.encuentros.length && pestana !== 'clasificacion') continue;
+    $('cuerpo').replaceChildren(...f(c)); ajustar();
+    if (!cabenLargos()) { si = false; break; }
+  }
+  return decisiones[k] = si;
+}
 const num = (v, dif) => dif ? (v > 0 ? '+' + v : String(v).replace('-', '−')) : String(v);
 
 
@@ -388,7 +420,7 @@ function clasificacion(c, modo) {
     const inicio = [];   
     let col = 5;
     grupos.forEach(([g, , s], k) => {
-      if (modo === 'res' && k) col++;
+      if (k) col++;   
       inicio.push(col);
       const gg = el('span', 'g', [g]); gg.style.gridColumn = col + ' / span ' + s.length; cab.append(gg);
       s.forEach((x, i) => { const ss = el('span', 's', [x]); ss.style.gridColumn = col + i; cab.append(ss); });
@@ -407,7 +439,7 @@ function clasificacion(c, modo) {
         celdas.push(celda);
       }));
       const fila = el('div', 'fila eq ' + modo + ' ' + m, [el('span', 'pos', [i + 1]), logo(f[0]),
-        el('span', 'nom ajusta' + (modo === 'res' ? ' toca' : ''), [f[0]]), el('span', 'pts', [f[1]]), ...celdas]);
+        el('span', 'nom ajusta' + (modo === 'res' ? ' toca' : ''), [modo === 'com' ? DOCS.completo(f[0]) : nw(f[0])]), el('span', 'pts', [f[1]]), ...celdas]);   
       
       if (modo === 'res') fila.querySelectorAll('.nom, .logo').forEach(x => { x.classList.add('abre'); x.onclick = () => abrirEquipo(f[0]); });
       fila.dataset.ancla = (consolacion ? 'c' : 'p') + '-' + i;   
@@ -427,7 +459,7 @@ const vista = { k: 1, z: 1, x: 0, y: 0, girar: false };
 
 function abrirCompleta() {
   const c = D.categorias[cat];
-  const hoja = el('div', 'hoja', [el('div', 'cabhoja', ['ASEDA', el('span', '', ['CLASIFICACIÓN · ' + c.nombre.toUpperCase()])]),
+  const hoja = el('div', 'hoja', [el('div', 'cabhoja', ['ASEDA', el('span', '', ['CLASIFICACIÓN']), el('span', '', [c.nombre.toUpperCase()])]),
                                   ...clasificacion(c, 'com')]);
   const cerrar = el('button', '', ['✕'], { type: 'button', id: 'cerrar', onclick: cerrarCompleta });
   cerrar.setAttribute('aria-label', 'Cerrar');
@@ -443,9 +475,15 @@ function colocarCompleta() {
   hoja.style.transform = 'translate(-50%,-50%)';
   const girar = !apaisado(), W = girar ? innerHeight : innerWidth, H = girar ? innerWidth : innerHeight;
   $('completa').classList.toggle('girada', girar);   
-  hoja.style.width = '760px';
+  
+  
+  const lienzo = document.createElement('canvas').getContext('2d'); lienzo.font = '700 12px Poppins';
+  const nom = Math.ceil(Math.max(...D.categorias[cat].tablas.flatMap(t => t.filas.map(f => lienzo.measureText(DOCS.completo(f[0])).width)))) + 18;
+  const natural = 22 + 30 + nom + 40 + 9 * 26 + 3 * 34 + 3 * 8;
+  hoja.style.setProperty('--nom', nom + 'px');
+  hoja.style.width = natural + 'px';
   ajustar();
-  const k = Math.min((W - 24) / 760, (H - 24) / hoja.offsetHeight);
+  const k = Math.min((W - 24) / natural, (H - 24) / hoja.offsetHeight);
   hoja.style.width = (W - 24) / k + 'px';   
   ajustar();
   Object.assign(vista, { k, z: 1, x: 0, y: 0, girar });
@@ -523,16 +561,15 @@ function abrirEquipo(nombre) {
   if (!eq) return;
   const lista = el('div', 'jugadores');
   
-  const mitad = Math.ceil(eq.jugadores.length / 2);
-  for (let i = 0; i < mitad; i++) [i, i + mitad].forEach(k => {
+  for (let i = 0; i < 15; i++) [i, i + 15].forEach(k => {
     const n = eq.jugadores[k];
-    lista.append(n ? el('div', '', [el('i', '', [k + 1]), el('span', 'ajusta', [n])]) : el('div'));
+    lista.append(el('div', n ? '' : 'vacio', [el('i', '', [k + 1]), n ? el('span', 'ajusta', [n]) : '']));
   });
-  const nm = el('h2', '', [nombre, logo(nombre), el('span', 'pildora', [c.nombre])]);
+  const nm = el('h2', '', [DOCS.completo(nombre), logo(nombre), el('span', 'pildora', [c.nombre])]);
   const ficha = el('div', 'ficha', [
     el('div', 'capitan', [el('h3', '', ['CAPITÁN']), el('b', '', [eq.capitan]),
       eq.correo ? el('a', '', [eq.correo], { href: 'mailto:' + eq.correo }) : '']),
-    el('div', '', [el('h3', '', ['JUGADORES · ' + eq.jugadores.length]), lista]),
+    el('div', '', [lista]),
     el('button', 'accion2', ['Descargar listado'], { type: 'button', onclick: () => descargar('listado', { equipo: nombre, cat: c.nombre }) })
   ]);
   ficha.style.setProperty('--club', colorClub(nombre));
@@ -563,7 +600,7 @@ function abrirDescargas() {
     ...Object.keys(clubes).sort((x, y) => nombreClub(x).localeCompare(nombreClub(y))).map(club => {
       const equipos = clubes[club].sort((x, y) => D.categorias.indexOf(x.cat) - D.categorias.indexOf(y.cat) || x.equipo.localeCompare(y.equipo));
       const t = el('div', 'tarj club', [el('h3', '', [logo(equipos[0].equipo), el('span', 'nc', [nombreClub(club)]), b('Calendario del club', 'calendarioClub', { club })]),
-        ...equipos.map(x => el('div', 'eqfila', [el('span', 'nomeq', [el('span', '', [x.equipo + ' ·']), ' ', el('span', '', [abrevCat(x.cat.nombre)])]),
+        ...equipos.map(x => el('div', 'eqfila', [el('span', 'nomeq', [el('span', '', [DOCS.completo(x.equipo) + ' ·']), ' ', el('span', '', [abrevCat(x.cat.nombre)])]),
           b('Listado', 'listado', { equipo: x.equipo, cat: x.cat.nombre }), b('Calendario', 'calendarioEquipo', { equipo: x.equipo, cat: x.cat.nombre })]))]);
       t.style.setProperty('--club', colorClub(equipos[0].equipo));
       return t;
@@ -616,12 +653,15 @@ const DOC_CSS = `
 
   /* clasificación (apaisada) */
   .clas { display:flex; flex-direction:column; min-height:0; }
-  .cf { display:grid; grid-template-columns:34px 44px minmax(0,1fr) 64px repeat(3,46px) 18px repeat(3,54px) repeat(3,54px) repeat(3,62px);
+  /* el nombre ocupa lo que el más largo de la categoría (--nom, lo calcula encoger); los números se reparten el resto */
+  /* entre grupos, una separación de media columna: más espacio entre grupos que entre J, G, P y Dif de un mismo grupo */
+  .cf { display:grid; grid-template-columns:34px 44px var(--nom, minmax(0,1fr)) 64px repeat(3, minmax(0,2fr)) minmax(0,1fr) repeat(3, minmax(0,2fr)) minmax(0,1fr) repeat(3, minmax(0,2fr)) minmax(0,1fr) repeat(3, minmax(0,2.5fr));   /* juegos: tres cifras, algo más anchos */
     align-items:center; text-align:center; font-variant-numeric:tabular-nums; }
   .cf.cab { background:var(--navy); color:#fff; border-radius:10px; height:50px; margin-bottom:5px; font:700 12px Poppins, Arial; }
   .cf.cab .g { grid-row:1; align-self:end; color:var(--lime); font-size:10px; letter-spacing:.06em; border-bottom:1px solid #34486A; margin:0 4px; padding-bottom:2px; }
   .cf.cab .s { grid-row:2; align-self:start; color:#AEB9C9; padding-top:3px; }
   .cf.cab .t { grid-column:1 / 4; grid-row:1 / 3; display:flex; align-items:center; gap:8px; padding-left:12px; font-size:13px; letter-spacing:.06em; }
+  .cf.cab .t::before { content:''; flex:none; width:4px; height:16px; border-radius:2px; background:var(--c); }   /* como en la web */
   .cf.cab .p { grid-column:4; grid-row:1 / 3; color:var(--lime); }
   .cf.eq { --lg:36px; position:relative; flex:1; min-height:0; background:#fff; border:1px solid var(--line); border-radius:10px; margin-bottom:5px; font-size:var(--f); }
   .cf.eq::before { content:''; position:absolute; left:3px; top:22%; bottom:22%; width:4px; border-radius:2px; background:var(--marca, transparent); }
@@ -653,6 +693,9 @@ const DOC_CSS = `
 
   /* calendario de una categoría o de un club: 2 columnas x 7 jornadas */
   .rej { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(7, minmax(0,1fr)); grid-auto-flow:column; gap:10px; }
+  /* calendario de categoría: de izquierda a derecha y de arriba abajo; filas con la altura que necesiten */
+  .rej.filas { grid-auto-flow:row; gap:8px 10px; align-content:stretch; }
+  .rej.filas .jt h3 { padding:3px 12px; font-size:12px; line-height:16px; } .rej.filas .jt h3 span { font-size:11.5px; }
   .jt { display:flex; flex-direction:column; min-height:0; }
   .jt h3 { flex:none; margin:0; display:flex; justify-content:space-between; align-items:center; padding:5px 12px; background:var(--navy); color:#fff; font:700 13px/18px Poppins, Arial; border-bottom:3px solid var(--c); }
   .jt h3 span { color:var(--lime); font-size:12px; }
@@ -664,13 +707,17 @@ const DOC_CSS = `
   .cuerpo.club > .desc { grid-column:1 / -1; }
   .cuerpo.club > * { min-width:0; }
   .cuerpo.club .jj { font-size:12px; } .cuerpo.club .vs { text-align:center; color:var(--muted); font-size:11px; } .cuerpo.club .propio { font-weight:700; } .cuerpo.club .l { text-align:right; } .cuerpo.club .dsc { grid-column:3 / 6; align-self:center; text-align:center; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.03em; }
-  .cpar.gr { grid-template-columns:52px minmax(0,1fr) 50px minmax(0,1fr); }
   .tg { white-space:nowrap; font:700 8.5px/17px Poppins, Arial; letter-spacing:.04em; border-radius:4px; text-align:center; color:var(--navy); background:var(--cc22); border-left:3px solid var(--cc); }
   .cpar { display:grid; grid-template-columns:minmax(0,1fr) 50px minmax(0,1fr); gap:8px; align-items:baseline; padding:0 12px; font-size:12px; }
   .cpar .l { text-align:right; } .cpar .gana { font-weight:700; } .cpar .pierde { color:var(--muted); }
-  .jt .cuerpo.denso { padding:1px 0; } .cuerpo.denso .cpar { font-size:11px; line-height:15px; } .cuerpo.denso .cpar .pill { height:15px; font-size:10.5px; } .cuerpo.denso .tg { font-size:8px; line-height:14px; }
-  .cpar .dsc { grid-column:1 / -1; text-align:center; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.03em; } .cpar.gr .dsc { grid-column:2 / -1; }
-  .cpar .pill { height:19px; font-size:11.5px; border-radius:5px; }
+  .cuerpo.r2 .cpar { font-size:11.5px; line-height:15px; } .cuerpo.r2 .cpar .pill { height:15px; font-size:11px; } .cuerpo.r2 .cpar .dsc { font-size:10.5px; line-height:13px; }
+  .cpar .dsc { grid-column:1 / -1; text-align:center; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.03em; }
+  /* cabecera de cuadro en la 2.ª ronda (como en la web) */
+  .cgr { display:flex; align-items:center; gap:5px; padding:0 12px; font:700 8.5px/11px Poppins, Arial; letter-spacing:.08em; color:var(--muted); }
+  .cgr::before { content:''; flex:none; width:3px; height:10px; border-radius:2px; background:var(--cc); }
+  /* próxima jornada, como en la web */
+  .jt.prox { border-color:var(--c); box-shadow:0 0 0 1px var(--c); }
+  .cpar .pill { height:18px; font-size:11.5px; border-radius:5px; }
   .cpar .pill.apl { font-size:8.5px; } .cpar .pill.pend { background:var(--bg); }
   .desc { padding:0 12px; font-size:10.5px; color:var(--muted); text-align:center; }
   /* recuperaciones (amarillo) */
@@ -692,7 +739,7 @@ const DOC_CSS = `
   .lfila:first-child { border-top:0; }
   .lfila .j { font-weight:700; } .lfila .f { color:var(--muted); font-size:14px; } .lfila .l { text-align:right; }
   .lfila .propio { font-weight:700; } .lfila .otro { color:var(--ink); }
-  .lfila .pill { height:34px; font-size:19px; } .lfila .pill.apl { font-size:12px; } .lfila .pill.pend { background:var(--bg); }
+  .lfila .pill { height:34px; font-size:19px; } .lfila .pill.apl { font-size:12px; } .lfila .pill.pend { background:var(--bg); font-size:15px; }
   .lfila.recu { background:#F9E8C5; color:#8A5B00; border-top-color:#EBCF8F; }
   .lfila.recu .f { color:#8A5B00; }
   .lfila.recu .x { grid-column:3 / 6; text-align:center; font-weight:700; font-size:15px; }
@@ -742,7 +789,6 @@ const DOCS = (() => {
     return 'rgb(' + c(16) + ',' + c(8) + ',' + c(0) + ')'; };
   const num = v => v > 0 ? '+' + v : String(v).replace('-', '−');
   const jugado = e => e.e === 'Jugado' || e.e === 'W.O.';
-  const abrevCat = n => ({ 'Oro Femenino': 'ORO FEM', 'Plata Femenino': 'PLATA FEM', 'Masculino': 'MASC' })[n] || n;
   function logo(n) {
     const c = clubDe(n), info = D.clubes[c] || {};
     const d = el('span', 'logo'); d.style.setProperty('--club', info.color || '#8C9BB0');
@@ -760,7 +806,7 @@ const DOCS = (() => {
   const corto = (t, der) => el('span', 'cabe' + (der ? ' der' : ''), [el('span', '', [t])]);
   const cabe = (t, der) => el('span', 'cabe' + (der ? ' der' : ''), [el('span', '', [completo(t)])]);
   const pillRes = (e, cls) => jugado(e) ? (m => el('span', 'pill', [m.gl + ' – ' + m.gv]))(marcador(e))
-    : e.e === 'Aplazado' ? el('span', 'pill apl', [cls ? 'APLAZ.' : 'APLAZADO']) : el('span', 'pill pend', ['\u00a0']);
+    : e.e === 'Aplazado' ? el('span', 'pill apl', [cls ? 'APLAZ.' : 'APLAZADO']) : el('span', 'pill pend', [enJuego(e) ? '– – –' : '\u00a0']);
   const gana = (e, lado) => { if (!jugado(e)) return ''; const m = marcador(e); return (lado === 'l' ? m.gl > m.gv : m.gv > m.gl) ? 'gana' : 'pierde'; };
   const nombreGrupo = g => g === 'Consolación' ? 'CONSOLACIÓN' : 'CUADRO PRINCIPAL';
 
@@ -776,6 +822,9 @@ const DOCS = (() => {
   
   
   function encoger(raiz) {
+    
+    const noms = [...raiz.querySelectorAll('.cf.eq .nom .cabe > span')];
+    if (noms.length) raiz.style.setProperty('--nom', Math.min(Math.max(...noms.map(x => x.scrollWidth)) + 26, raiz.clientWidth - 48 - 34 - 44 - 64 - 12 * 44 - 3 * 22) + 'px');
     raiz.querySelectorAll('.cabe').forEach(c => {
       const t = c.firstChild; let k = c.clientWidth / t.scrollWidth;
       if (k >= 1) return;
@@ -788,6 +837,11 @@ const DOCS = (() => {
       z.querySelectorAll('.cabe.dos').forEach(c => { c.classList.remove('dos'); const t = c.firstChild; t.style.transform = 'scale(' + Math.max(c.clientWidth / t.scrollWidth, .5) + ')'; });
     });
     
+    
+    const justa = [...raiz.querySelectorAll('.rej.categoria .jt:not(.recu)')].some(t => { const u = t.querySelector('.cuerpo') && t.querySelector('.cuerpo').lastElementChild;
+      return u && t.getBoundingClientRect().bottom - u.getBoundingClientRect().bottom < 6; });
+    if (justa) raiz.querySelectorAll('.rej.categoria .cabe.dos').forEach(c => { c.classList.remove('dos'); const t = c.firstChild; t.style.transform = 'scale(' + Math.max(c.clientWidth / t.scrollWidth, .5) + ')'; });
+    
     raiz.querySelectorAll('.cabe.dos').forEach(c => {
       const f = c.closest('.cpar, .lfila, .rlin'); if (f) f.classList.add('centra');
       const it = c.closest('.cuerpo.club > *'); if (it) it.parentElement.querySelectorAll('[data-fila="' + it.dataset.fila + '"]').forEach(x => x.classList.add('cen'));
@@ -796,7 +850,7 @@ const DOCS = (() => {
 
   
   function docClasificacion(c) {
-    const G = [['ENCUENTROS', [2, 3, 4], ['J', 'G', 'P'], 5], ['PARTIDOS', [5, 6, 7], ['G', 'P', 'Dif'], 9], ['SETS', [8, 9, 10], ['G', 'P', 'Dif'], 12], ['JUEGOS', [11, 12, 13], ['G', 'P', 'Dif'], 15]];
+    const G = [['ENCUENTROS', [2, 3, 4], ['J', 'G', 'P'], 5], ['PARTIDOS', [5, 6, 7], ['G', 'P', 'Dif'], 9], ['SETS', [8, 9, 10], ['G', 'P', 'Dif'], 13], ['JUEGOS', [11, 12, 13], ['G', 'P', 'Dif'], 17]];
     const total = c.tablas.reduce((s, t) => s + t.filas.length, 0);
     const tablas = c.tablas.map(t => {
       const caja = el('div', 'clas'); caja.style.setProperty('--c', t.color);
@@ -853,31 +907,30 @@ const DOCS = (() => {
   function docCalendario(c) {
     const tarjetas = [], solas = [];
     
-    const recus = recuDe([c.nombre]);
+    const recus = recuDe([c.nombre]), prox = proximaJornada(c);
     const items = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b).map(j => ({ j, f: c.encuentros.find(e => e.j === j).f }));
     recus.filter(r => !items.some(x => x.f === r.f)).forEach(r => items.push({ r, f: r.f }));
     items.sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0).forEach(({ j, r, f }) => {
       if (r) return solas.push({ r, f });
       const lista = c.encuentros.filter(e => e.j === j), cuerpo = el('div', 'cuerpo');
+      const fila = items => cuerpo.append(el('div', 'cpar', items));
       
-      const colorG = g => (c.tablas.find(x => x.grupo === g) || c).color;
-      const fila = (g, items) => {
-        const f = el('div', 'cpar' + (g ? ' gr' : ''), [g ? el('span', 'tg', [g === 'Consolación' ? 'CONSOL.' : 'PRINCIPAL']) : '', ...items]);
-        if (g) { f.firstChild.style.setProperty('--cc', colorG(g)); f.firstChild.style.setProperty('--cc22', mezcla(colorG(g), .22)); }
-        cuerpo.append(f);
-      };
       
       const desc = descansanGrupo(c, j);
       [...new Set(lista.map(e => e.g))].forEach(g => {
-        lista.filter(e => e.g === g).forEach(e => fila(e.g, [el('span', 'l ' + gana(e, 'l'), [corto(e.l, 1)]), pillRes(e, 1), el('span', gana(e, 'v'), [corto(e.v)])]));
-        desc.filter(x => x.g === (g || '')).forEach(x => fila(x.g, [el('span', 'dsc', [x.n + ' descansa'])]));
+        if (g) { const t = el('div', 'cgr', [nombreGrupo(g)]); t.style.setProperty('--cc', (c.tablas.find(x => x.grupo === g) || c).color); cuerpo.append(t); }
+        lista.filter(e => e.g === g).forEach(e => fila([el('span', 'l ' + gana(e, 'l'), [corto(e.l, 1)]), pillRes(e, 1), el('span', gana(e, 'v'), [corto(e.v)])]));   
+        desc.filter(x => x.g === (g || '')).forEach(x => fila([el('span', 'dsc', [x.n + ' descansa'])]));
       });
-      if (cuerpo.children.length > 5) cuerpo.classList.add('denso');   
+      if (lista.some(e => e.g)) cuerpo.classList.add('r2');   
       const rj = recus.find(x => x.f === f);
       if (rj) cuerpo.append(el('div', 'recuaviso', [textoRecu(rj)]));
-      tarjetas.push({ f, nodo: el('div', 'caja jt', [el('h3', '', ['JORNADA ' + j, el('span', '', [finde(lista[0].f)])]), cuerpo]) });
+      tarjetas.push({ f, nodo: el('div', 'caja jt' + (j === prox ? ' prox' : ''), [el('h3', '', ['Jornada ' + j, el('span', '', [finde(lista[0].f)])]), cuerpo]) });
     });
-    return hoja('Calendario', c.nombre, c.color, repartir(tarjetas, solas));
+    const partes = repartir(tarjetas, solas);
+    partes[0].classList.add('filas', 'categoria');
+    partes[0].style.gridTemplateRows = 'repeat(' + Math.ceil(partes[0].children.length / 2) + ', auto)';
+    return hoja('Calendario', c.nombre, c.color, partes);
   }
 
   
@@ -920,7 +973,9 @@ const DOCS = (() => {
 
   
   
-  const etiquetaCat = (c, g) => g === 'Consolación' ? 'CONS. ' + (c.nombre === 'Masculino' ? 'MASC' : 'FEM') : abrevCat(c.nombre);
+  
+  const abrevCat = n => ({ 'Oro Femenino': 'ORO FEM', 'Plata Femenino': 'PLATA FEM', 'Masculino': 'MASC' })[n] || n;
+  const etiquetaCat = c => abrevCat(c.nombre);
   const colorCat = (c, g) => (g && (c.tablas.find(t => t.grupo === g) || {}).color) || c.color;
   function docCalendarioClub(club) {
     const info = D.clubes[club], fechas = new Map();
@@ -954,7 +1009,10 @@ const DOCS = (() => {
       
       tarjetas.push({ f, nodo: el('div', 'caja jt', [el('h3', '', [el('span', 'fe', [finde(f)])]), cuerpo, rf ? el('div', 'recufranja', [textoRecu(rf, catsClub)]) : '']) });
     });
-    return hoja('Calendario', info.nombre, info.color, repartir(tarjetas, solas, catsClub), false, logo(Object.keys(D.equipos).find(n => clubDe(n) === club) || club));
+    const partes = repartir(tarjetas, solas, catsClub);
+    partes[0].classList.add('filas');   
+    partes[0].style.gridTemplateRows = 'repeat(' + Math.ceil(partes[0].children.length / 2) + ', auto)';
+    return hoja('Calendario', info.nombre, info.color, partes, false, logo(Object.keys(D.equipos).find(n => clubDe(n) === club) || club));
   }
 
   
@@ -1085,7 +1143,7 @@ function encuentro(e) {
 function porGrupos(lista, pintarUno, c, alFinal) {
   const out = [], grupos = [...new Set(lista.map(e => e.g))];
   grupos.forEach(g => {
-    if (g) { const t = el('div', 'grupo', [g === 'Consolación' ? 'CONSOLACIÓN' : 'PRINCIPAL']);
+    if (g) { const t = el('div', 'grupo', [g === 'Consolación' ? 'CONSOLACIÓN' : 'CUADRO PRINCIPAL']);
       t.style.setProperty('--c', (c.tablas.find(x => x.grupo === g) || c).color); out.push(t); }
     lista.filter(e => e.g === g).forEach(e => { const x = pintarUno(e); x.dataset.ancla = 'e-' + out.length; out.push(x); });
     if (alFinal) out.push(...alFinal(g));   
@@ -1095,7 +1153,8 @@ function porGrupos(lista, pintarUno, c, alFinal) {
 
 function resultados(c) {
   const js = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b);
-  const conResultado = js.filter(j => c.encuentros.some(e => e.j === j && (e.e === 'Jugado' || e.e === 'W.O.')));
+  
+  const conResultado = js.filter(j => c.encuentros.some(e => e.j === j && (e.e === 'Jugado' || e.e === 'W.O.' || enJuego(e))));
   if (!conResultado.length) return [el('div', 'aviso', ['Todavía no hay resultados.'])];
   
   const jv = conResultado.includes(jornada) ? jornada : conResultado[conResultado.length - 1];
@@ -1112,15 +1171,18 @@ function parCalendario(e) {
   const jugado = e.e === 'Jugado' || e.e === 'W.O.', m = jugado ? marcador(e) : null;
   const cls = lado => m ? ((lado === 'l' ? m.gl > m.gv : m.gv > m.gl) ? ' gana' : ' pierde') : '';
   const mini = m ? el('span', 'mini jug', [m.gl + ' – ' + m.gv])
-    : e.e === 'Aplazado' ? el('span', 'mini apl', ['APLAZ.']) : el('span', 'mini');
-  return el('div', 'par', [el('span', 'l ajusta' + cls('l'), [e.l]), mini, el('span', 'ajusta' + cls('v'), [e.v])]);
+    : e.e === 'Aplazado' ? el('span', 'mini apl', ['APLAZ.']) : el('span', 'mini' + (enJuego(e) ? ' pend' : ''), [enJuego(e) ? '– – –' : '']);
+  return el('div', 'par', [el('span', 'l ajusta' + cls('l'), [nw(e.l)]), mini, el('span', 'ajusta' + cls('v'), [nw(e.v)])]);
+}
+ 
+function proximaJornada(c) {
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  const ayer = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return (c.encuentros.filter(e => e.f >= ayer).sort((a, b) => a.f < b.f ? -1 : 1)[0] || {}).j;
 }
 function calendario(c) {
   const js = [...new Set(c.encuentros.map(e => e.j))].sort((a, b) => a - b);
-  
-  const d = new Date(); d.setDate(d.getDate() - 1);
-  const ayer = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const prox = (c.encuentros.filter(e => e.f >= ayer).sort((a, b) => a.f < b.f ? -1 : 1)[0] || {}).j;
+  const prox = proximaJornada(c);
   const caja = el('div', 'cal');
   
   const recus = recuDe([c.nombre]);
@@ -1134,7 +1196,7 @@ function calendario(c) {
     tarjeta.style.setProperty('--c', c.color);
     
     tarjeta.append(...porGrupos(lista, parCalendario, c, g => descansanGrupo(c, j).filter(x => x.g === (g || ''))
-      .map(x => el('div', 'par', [el('span', 'dsc', [x.n + ' descansa'])]))));
+      .map(x => el('div', 'par', [el('span', 'dsc', [nw(x.n) + ' descansa'])]))));
     const rj = recus.find(x => x.f === f);
     if (rj) tarjeta.append(el('div', 'recuaviso', [textoRecu(rj)]));
     caja.append(tarjeta);
@@ -1148,7 +1210,9 @@ function pintar() {
   $('miniCat').textContent = D.categorias[cat].nombre;
   const c = D.categorias[cat];
   const f = { clasificacion, resultados, calendario }[pestana];
-  $('cuerpo').replaceChildren(...(c.encuentros.length || pestana === 'clasificacion' ? f(c) : [el('div', 'aviso', ['Sin datos.'])]));
+  const cuerpo = () => $('cuerpo').replaceChildren(...(c.encuentros.length || pestana === 'clasificacion' ? f(c) : [el('div', 'aviso', ['Sin datos.'])]));
+  largos = pestana !== 'resultados' && decidirLargos(f);
+  cuerpo();
   const act = new Date(D.actualizado);
   const pie = [];
   if (pestana === 'clasificacion') pie.push('Pts: puntos · J: jugados · G: ganados · P: perdidos · Dif: diferencia');
@@ -1186,9 +1250,14 @@ function ajustar() {
     } else { e.style.fontSize = MIN + 'px'; e.classList.add('dos'); }
   });
 }
-addEventListener('resize', () => requestAnimationFrame(() => { ajustar(); bloquearSiCabe(); }));
+let anchoAntes = innerWidth;
+const repintar = () => { if (!D) return; const y = scrollY; pintar(); window.scrollTo(0, y); };
+addEventListener('resize', () => requestAnimationFrame(() => {
+  if (innerWidth !== anchoAntes && pestana !== 'resultados') { anchoAntes = innerWidth; return repintar(); }   
+  ajustar(); bloquearSiCabe();
+}));
 
-if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => { ajustar(); bloquearSiCabe(); }));
+if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => { decisiones = {}; if (D && pestana !== 'resultados') return repintar(); ajustar(); bloquearSiCabe(); }));
 addEventListener('load', e => { if (e.target.tagName === 'IMG') requestAnimationFrame(bloquearSiCabe); }, true);
 
 
@@ -1301,6 +1370,25 @@ fetch('datos.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   if (!PESTANAS.some(p => p[0] === pestana)) pestana = 'clasificacion';
   pintar();
 }).catch(() => { $('cuerpo').replaceChildren(el('div', 'aviso', ['No se han podido cargar los datos. Recarga la página.'])); });
+
+
+
+(() => {
+  let ultima = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !D || generando) return;
+    fetch('datos.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+      const nuevos = d.actualizado !== D.actualizado;
+      if (!nuevos && Date.now() - ultima < 5 * 60 * 1000) return;
+      if (nuevos) { D = d; cat = Math.min(cat, D.categorias.length - 1); }
+      ultima = Date.now();
+      const y = scrollY;
+      pintar();
+      window.scrollTo(0, y);
+      if (completa) abrirCompleta();
+    }).catch(() => {});
+  });
+})();
 </script>
 </body>
 </html>
