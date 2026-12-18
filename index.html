@@ -737,6 +737,8 @@ const DOC_CSS = `
   /* tarjeta de una jornada de recuperación: una línea amarilla con el texto y la fecha (como en la web) */
   .jt.recu { align-self:start; background:#F9E8C5; border-color:#EBCF8F; }   /* en la rejilla, arriba de su hueco */
   .recus { flex:none; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  /* al final de la hoja, todas con la misma altura (aunque el texto de una ocupe dos líneas), con el texto centrado */
+  .recus .jt.recu { align-self:stretch; } .recus .jt.recu h3 { flex:1; }
   .jt.recu h3 { gap:10px; padding:7px 12px; background:transparent; color:#8A5B00; border-bottom:0; }
   .jt.recu h3 span { color:#8A5B00; font-size:12px; white-space:nowrap; }
   .recuaviso { margin:0 12px; padding:3px 8px; border-radius:6px; background:#F9E8C5; color:#8A5B00; font:700 10.5px/1.3 Poppins, Arial; text-align:center; }
